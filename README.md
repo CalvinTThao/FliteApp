@@ -2,30 +2,84 @@
 
 *Make every throw count.*
 
-Flite is a mobile-style web app prototype for tracking disc golf rounds and throwing performance without interrupting play. It is a UX/UI design project (Web App One).
+Flite is a mobile-style web app prototype that helps disc golfers record rounds and throwing performance without interrupting play. It was built for a Web App One UX/UI design project.
+
+> **Status:** design prototype. Distance measuring is simulated, and there is no server, database, GPS or smartwatch integration.
+
+## The problem
+
+Disc golfers want to understand and improve their game, but inconvenient tracking interrupts play and makes it hard to build a useful history. Flite aims to make tracking quick enough that players can stay focused on the round.
+
+## What Flite does
+
+| Benefit | How |
+| --- | --- |
+| **Save time** | Start a throw with one big button, mark where it lands, and the distance saves automatically. |
+| **Track progress** | Review past rounds, scores, and trends over time. |
+| **Improve** | See areas to work on and open guides and drills that match them. |
 
 ## Run it
 
-Open `index.html` in a browser. No build step or server is needed. Data is stored only in the browser (`localStorage`).
+No build step or server is needed. Open `index.html` in a browser, or serve the folder with any static host (for example GitHub Pages).
 
-## Files
+All data is stored in your browser (`localStorage`) and never leaves your device.
 
-- `index.html` – page shell
-- `styles.css` – styles (navy `#001234`, cyan `#1DDDFD`, white `#FAFBFD`)
-- `app.js` – app logic and screens
+## Project structure
+
+```
+index.html   Page shell
+styles.css   Styles and brand palette
+app.js       App state, screens, and logic
+```
 
 ## Features
 
-- **Account:** create account / log in, or explore a demo as Alex
-- **Home:** start or resume a round, recent activity, putting goal progress
-- **Play:** one big button to start a throw, then mark the landing. The distance saves automatically and the next throw is ready. Retry or enter a distance manually if measuring fails. Putts counted per hole, 18-hole scorecard.
-- **Bag:** add and remove discs, with flight numbers and per-disc usage
-- **Stats:** overview tiles, score-vs-par chart, areas to improve, round history with side-by-side comparison, putting stats and goals
-- **Guides:** beginner and advanced guides
-- **Profile:** experience level, sample data, clear data, log out
+- **Account:** create an account or log in. "Explore the demo as Alex" loads sample data.
+- **Home:** start or resume a round, see recent activity and putting-goal progress.
+- **Play:** pick a course and track 18 holes.
+  - One large button: **Start Throw**, then **Mark Landing**. The distance is saved and the next throw is ready.
+  - If a distance can't be measured, retry or type it in. Saved throws can be edited or deleted.
+  - Putts are counted per hole, with a scorecard strip for jumping between holes.
+- **Bag:** add and remove discs with flight numbers and see per-disc usage.
+- **Stats:** overview tiles, score-vs-par chart, areas to improve, round history with side-by-side comparison, and putting stats with goals.
+- **Guides:** beginner and advanced guides for rules, discs, throwing, putting and drills.
+- **Profile:** experience level, sample data, clear data, and log out.
 
-## Prototype limits
+## Personas and flows
 
-- Distance measuring is simulated. Real GPS or smartwatch tracking is a design concept and is not implemented.
-- There is no server or database. Accounts exist only on the device, and passwords are hashed in the browser.
+The design is informed by four personas:
+
+| Persona | Who | Main flow |
+| --- | --- | --- |
+| **Emily** | Beginner learning the game | Create account → dashboard → learn rules and beginner guides |
+| **Dylan** | Data-driven regular player | Progress → round history → compare rounds → stats and guides |
+| **Alex** | Returning player with little time | Play → pick course → throw and track distance → review round |
+| **Melissa** | Former pro, putting focus | Progress → putting stats → set a goal and track it |
+
+## Visual identity
+
+| Color | Hex | Role |
+| --- | --- | --- |
+| Navy | `#001234` | Focused, professional foundation |
+| Cyan | `#1DDDFD` | Energy, visibility, brand accent |
+| White | `#FAFBFD` | Clean, readable content |
+
+Typeface: Roboto.
+
+## Known limits
+
+- Distance measuring is **simulated**. Real GPS or smartwatch tracking is a design concept and is not implemented.
+- Accounts live only in the browser, with no server. Passwords are hashed client-side, but this is not real authentication.
 - Sample rounds are generated demo data, not real performance data.
+- Putts are counted per hole. Distance-based putting stats (Circle 1 and 2) are not built.
+- Social play (friends and groups) and smartwatch support are not built.
+
+## Open design questions
+
+1. Should distance come from GPS, manual entry, or both, and what happens when accuracy is poor?
+2. Does the player record every throw or only selected ones?
+3. What should the Bag section manage beyond disc names and flight numbers?
+4. Which statistics belong in a first version, and which are advanced?
+5. How are guides and goals reached from the main navigation?
+6. How should playing with friends work?
+7. Which platform comes first: phone or smartwatch?
