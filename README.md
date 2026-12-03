@@ -24,10 +24,19 @@ No build step or server is needed. Open `index.html` in a browser, or serve the 
 
 All data is stored in your browser (`localStorage`) and never leaves your device.
 
+## Live demo (GitHub Pages)
+
+The app is plain static files, so it works on GitHub Pages with no build. Once Pages is enabled it is served at:
+
+https://calvintthao.github.io/FliteApp/
+
+To enable it: repository **Settings → Pages → Build and deployment → Source: Deploy from a branch**, then choose **main** and **/ (root)**.
+
 ## Project structure
 
 ```
 index.html   Page shell
+.nojekyll    Tells GitHub Pages to serve the files as-is
 styles.css   Styles and brand palette
 app.js       App state, screens, and logic
 ```
