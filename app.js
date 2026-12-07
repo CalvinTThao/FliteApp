@@ -63,7 +63,7 @@ function load(){try{
   return s}catch(e){return null}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 let S=load()||fresh();
-let ui={screen:'home',auth:'welcome',form:{},err:'',range:'W',sheet:null,sheetClosing:false,compare:false,sel:[],t:{phase:'idle'},openGuide:null,roundId:null,back:'home',toast:'',confirm:null,fresh:false,map:{status:'idle',courses:[],pos:null,sel:null,zoom:null,center:null,src:''}};
+let ui={screen:'home',auth:'welcome',form:{},err:'',sheet:null,sheetClosing:false,compare:false,sel:[],t:{phase:'idle'},openGuide:null,roundId:null,back:'home',toast:'',confirm:null,fresh:false,map:{status:'idle',courses:[],pos:null,sel:null,zoom:null,center:null,src:''}};
 
 /* ---------- metrics ---------- */
 const played=h=>h&&h.throws.length>0;
@@ -99,24 +99,7 @@ function agg(rs){
 const byDateDesc=(a,b)=>b.date.localeCompare(a.date)||0;
 const byDateAsc=(a,b)=>a.date.localeCompare(b.date)||0;
 
-const PLAYERS=[
- {skin:'#F1C9A5',hair:'#3B2A20',style:'short',shirt:'#1DDDFD'},
- {skin:'#8D5A3C',hair:'#1A1210',style:'long',shirt:'#FF8FB1'},
- {skin:'#C98E64',hair:'#6B3E1F',style:'cap',shirt:'#FFD166'},
- {skin:'#F7DCC4',hair:'#C9A24B',style:'bun',shirt:'#8FA8FF'},
- {skin:'#5C3A26',hair:'#0E0A08',style:'short',shirt:'#7BE0A4'},
- {skin:'#E0AC82',hair:'#2A1B14',style:'cap',shirt:'#FF8A3D'},
- {skin:'#A8714B',hair:'#2A1B14',style:'bun',shirt:'#C9A8FF'},
- {skin:'#F1C9A5',hair:'#B5482B',style:'long',shirt:'#FAFBFD'}
-];
-function avatar(i,size=56){
-  const p=PLAYERS[((i||0)%PLAYERS.length+PLAYERS.length)%PLAYERS.length];
-  const hair={short:`<path d="M17 24c0-9 6-13 11-13s11 4 11 13c-4-5-18-5-22 0z" fill="${p.hair}"/>`,
-   long:`<path d="M16 26c-1-11 5-16 12-16s13 5 12 16v10c-2 0-3-2-3-5v-6c-3-3-15-3-18 0v6c0 3-1 5-3 5z" fill="${p.hair}"/>`,
-   cap:`<path d="M17 23c0-9 5-12 11-12s11 3 11 12z" fill="${p.shirt}"/><path d="M26 23h17c0 2-3 3-6 3h-11z" fill="${p.shirt}"/>`,
-   bun:`<circle cx="28" cy="9" r="5" fill="${p.hair}"/><path d="M17 24c0-9 6-13 11-13s11 4 11 13c-4-5-18-5-22 0z" fill="${p.hair}"/>`}[p.style];
-  return `<svg viewBox="0 0 56 56" width="${size}" height="${size}" role="img" aria-label="Player icon" style="flex:none"><circle cx="28" cy="28" r="28" fill="#1B3270"/><clipPath id="av${i}"><circle cx="28" cy="28" r="28"/></clipPath><g clip-path="url(#av${i})"><path d="M6 60c0-14 10-20 22-20s22 6 22 20z" fill="${p.shirt}"/><rect x="24" y="32" width="8" height="8" rx="3" fill="${p.skin}"/><ellipse cx="28" cy="25" rx="10" ry="11" fill="${p.skin}"/>${hair}<circle cx="24.5" cy="26" r="1.3" fill="#001234"/><circle cx="31.5" cy="26" r="1.3" fill="#001234"/><path d="M25 31q3 2.4 6 0" stroke="#001234" stroke-width="1.4" fill="none" stroke-linecap="round"/></g></svg>`;
-}
+const initials=n=>(n||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
 function midAvg(rs){
   const d=[];rs.forEach(r=>r.holes.forEach(h=>{const t=h.throws;for(let k=1;k<t.length-1;k++)d.push(t[k].dist)}));
   return d.length?d.reduce((x,y)=>x+y,0)/d.length:null;
@@ -234,7 +217,7 @@ const IC={
  stats:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
  profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'
 };
-const NAV=[['home','Home'],['bag','Bag'],['play','Play'],['stats','Stats'],['profile','Profile']];
+const NAV=[['home','Home'],['bag','Bag'],['play','Play'],['stats','Activity'],['profile','Profile']];
 const logo=(h=44)=>`<svg class="logo" viewBox="0 0 220 70" height="${h}" role="img" aria-label="Flite"><path d="M44 28C84 8 140 4 176 13" fill="none" stroke="#1DDDFD" stroke-width="3" stroke-linecap="round"/><ellipse cx="182" cy="13" rx="15" ry="5.5" fill="#1DDDFD" transform="rotate(-12 182 13)"/><text x="110" y="62" text-anchor="middle" font-family="Roboto,Arial,sans-serif" font-weight="900" font-style="italic" font-size="54" fill="#FAFBFD" letter-spacing="-1">Flite</text></svg>`;
 
 /* ---------- views ---------- */
@@ -266,20 +249,50 @@ function vAuth(){
 
 function recentItem(r){const m=rm(r);return `<button class="item" data-a="round" data-v="${r.id}"><div><div class="t">${fmtDate(r.date)} · ${esc(r.course)}</div><div class="d">${plural(m.holes,'hole')} · ${plural(m.score,'throw')}</div></div><span class="pill fill">${parShort(m.toPar)}</span></button>`}
 
-function emptyRounds(){return `<div class="card"><h3>No rounds yet</h3><p class="sub" style="margin:0 0 12px">Start a round to see your stats here, or explore with sample rounds.</p><div class="stack"><button class="btn" data-a="go" data-v="play">Start New Round</button><button class="btn sec" data-a="sample">Load sample rounds</button></div></div>`}
+function emptyRounds(){return `<div class="card"><h3>No rounds yet</h3><p class="sub" style="margin:0 0 12px">Start a round to see your activity here, or explore with sample rounds.</p><div class="stack"><button class="btn" data-a="go" data-v="play">Start New Round</button><button class="btn sec" data-a="sample">Load sample rounds</button></div></div>`}
 
+const heroArt=()=>`<svg class="heroart" viewBox="0 0 360 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+ <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#001234"/><stop offset=".45" stop-color="#1B2A6B"/><stop offset=".72" stop-color="#C45A6E"/><stop offset="1" stop-color="#FF9F43"/></linearGradient><radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFE3A8" stop-opacity=".95"/><stop offset="1" stop-color="#FFB86B" stop-opacity="0"/></radialGradient></defs>
+ <rect width="360" height="560" fill="url(#sky)"/>
+ <circle cx="250" cy="372" r="120" fill="url(#glow)"/><circle cx="250" cy="372" r="34" fill="#FFE9BA"/>
+ <path d="M0 400 Q70 360 140 392 T290 380 T360 396 V560 H0Z" fill="#2A2F6B"/>
+ <g fill="#16224F"><path d="M30 410l14-48 14 48z"/><path d="M52 410l12-38 12 38z"/><path d="M292 404l13-44 13 44z"/><path d="M318 406l11-34 11 34z"/></g>
+ <path d="M0 418 Q120 396 240 414 T360 410 V560 H0Z" fill="#0B1A45"/>
+ <g transform="translate(20 60) scale(.8)">
+  <g stroke="#FAFBFD" stroke-width="3.5" stroke-linecap="round" fill="none"><line x1="300" y1="332" x2="300" y2="425"/><ellipse cx="300" cy="330" rx="28" ry="7"/></g>
+  <g stroke="#CFE0FF" stroke-width="1.6" stroke-dasharray="2 4"><line x1="274" y1="332" x2="286" y2="372"/><line x1="288" y1="336" x2="294" y2="374"/><line x1="312" y1="336" x2="306" y2="374"/><line x1="326" y1="332" x2="314" y2="372"/></g>
+  <ellipse cx="300" cy="374" rx="22" ry="6" fill="#0B1A45" stroke="#1DDDFD" stroke-width="3"/>
+  <g stroke="#06102E" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="9">
+   <path d="M98 330 L100 372 L112 420"/><path d="M98 330 L72 366 L46 410"/>
+   <path d="M98 330 L116 266"/>
+   <path d="M116 270 L162 262 L204 238"/><path d="M116 274 L84 284 L64 304"/>
+  </g>
+  <circle cx="124" cy="246" r="12" fill="#06102E"/>
+  <path d="M104 262 L134 262 L122 330 L92 330Z" fill="#06102E"/>
+  <g transform="rotate(-14 236 224)"><ellipse cx="236" cy="224" rx="19" ry="6" fill="#1DDDFD"/><ellipse cx="236" cy="222" rx="12" ry="3" fill="#7FE9FB"/></g>
+  <g stroke="#1DDDFD" stroke-linecap="round" opacity=".7"><line x1="206" y1="236" x2="170" y2="248" stroke-width="3"/><line x1="214" y1="226" x2="186" y2="232" stroke-width="2"/><line x1="206" y1="246" x2="184" y2="256" stroke-width="2"/></g>
+ </g>
+</svg>`;
+const EVENTS=[
+ {id:'e1',in:5,time:'9:00 AM',title:'Saturday Doubles League',where:'Dretzka Park',blurb:'Team up with a partner for a relaxed doubles round. All skill levels welcome.',a:['#0A1D47','#1DDDFD'],art:'discs'},
+ {id:'e2',in:11,time:'5:30 PM',title:'Twilight Putting Night',where:'Brown Deer Park',blurb:'Sharpen your putting at sunset with fun challenges and prizes.',a:['#2A1B5C','#FF8A3D'],art:'basket'},
+ {id:'e3',in:13,time:'11:00 AM',title:'Beginner Clinic',where:'Wales Community Park',blurb:'Learn grip, stance and the backhand throw from friendly local players.',a:['#0B3B3A','#7BE0A4'],art:'target'},
+ {id:'e4',in:33,time:'6:00 PM',title:'Glow Disc Charity Round',where:'Dretzka Park',blurb:'A night round with glow discs. Come out, throw and support a good cause.',a:['#12002E','#C9A8FF'],art:'glow'}
+];
+function eventArt(e){
+  const [bg,ac]=e.a,sh={
+   discs:`<g transform="rotate(-12 180 250)"><ellipse cx="150" cy="250" rx="70" ry="22" fill="${ac}"/><ellipse cx="150" cy="244" rx="46" ry="10" fill="#fff" opacity=".35"/></g><g transform="rotate(10 250 330)"><ellipse cx="250" cy="330" rx="56" ry="18" fill="#FAFBFD" opacity=".9"/></g>`,
+   basket:`<g stroke="#FAFBFD" stroke-width="5" stroke-linecap="round" fill="none"><line x1="180" y1="250" x2="180" y2="420"/><ellipse cx="180" cy="244" rx="52" ry="12"/></g><g stroke="#FFD9B0" stroke-width="2" stroke-dasharray="3 5"><line x1="130" y1="248" x2="156" y2="330"/><line x1="230" y1="248" x2="204" y2="330"/><line x1="180" y1="256" x2="180" y2="330"/></g><ellipse cx="180" cy="334" rx="30" ry="9" fill="#12002E" stroke="${ac}" stroke-width="4"/><circle cx="270" cy="120" r="44" fill="#FFE3A8" opacity=".9"/>`,
+   target:`<g fill="none" stroke="${ac}" stroke-width="10"><circle cx="180" cy="290" r="92"/><circle cx="180" cy="290" r="56" opacity=".8"/></g><circle cx="180" cy="290" r="20" fill="#FAFBFD"/><g transform="rotate(-18 280 180)"><ellipse cx="280" cy="180" rx="44" ry="14" fill="#1DDDFD"/></g>`,
+   glow:`<g filter="url(#blur)"><ellipse cx="130" cy="260" rx="64" ry="20" fill="#FF4FD8" transform="rotate(-10 130 260)"/><ellipse cx="240" cy="330" rx="56" ry="18" fill="#1DDDFD" transform="rotate(12 240 330)"/><ellipse cx="210" cy="190" rx="44" ry="14" fill="#7BFF8F" transform="rotate(-4 210 190)"/></g><g><ellipse cx="130" cy="260" rx="64" ry="20" fill="none" stroke="#FFB3F1" stroke-width="3" transform="rotate(-10 130 260)"/><ellipse cx="240" cy="330" rx="56" ry="18" fill="none" stroke="#B6F6FF" stroke-width="3" transform="rotate(12 240 330)"/><ellipse cx="210" cy="190" rx="44" ry="14" fill="none" stroke="#C9FFD0" stroke-width="3" transform="rotate(-4 210 190)"/></g>`}[e.art];
+  return `<svg class="evart" viewBox="0 0 360 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="eg${e.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bg}"/><stop offset="1" stop-color="#001234"/></linearGradient><filter id="blur"><feGaussianBlur stdDeviation="8"/></filter></defs><rect width="360" height="560" fill="url(#eg${e.id})"/>${sh}</svg>`;
+}
 function vHome(){
-  const first=esc(S.user.name.trim().split(/\s+/)[0]);
-  const rs=[...S.rounds].sort(byDateDesc);
-  const goal=S.goal?goalCard():'';
-  const learned=S.read.length;
-  return `<div class="scroll"><div style="display:flex;align-items:center;gap:12px">${avatar(S.avatar,52)}<div><h1 style="margin:0">Welcome back, ${first}!</h1><p class="sub" style="margin:2px 0 0">Ready for your next round?</p></div></div>
-  <div style="margin:22px 0 18px"><button class="btn" style="min-height:72px;font-size:26px" data-a="go" data-v="play">${S.active?'Resume Round':'Start New Round'}</button></div>
-  ${goal}
-  <h2 style="margin-top:20px">Recent Activity</h2>
-  ${rs.length?`<div class="list">${rs.slice(0,3).map(recentItem).join('')}</div>`:emptyRounds()}
-  <h2>Learn</h2>
-  <button class="item" data-a="guides" data-v="home"><div><div class="t">Learn the rules &amp; basics</div><div class="d">${learned} of ${GUIDES.length} guides read</div></div><span class="pill">Guides</span></button></div>`;
+  const ev=EVENTS.map(e=>{const d=ago(-e.in),on=(S.interest||[]).includes(e.id);
+    return `<section class="event" aria-label="${esc(e.title)}">${eventArt(e)}<div class="evshade"></div><div class="evbody"><span class="evtag">Sample event</span><div class="evdate">${longDay(d)} · ${e.time}</div><h2 class="evtitle">${esc(e.title)}</h2><div class="evwhere">${esc(e.where)}</div><p class="evblurb">${esc(e.blurb)}</p><button class="btn${on?' sec':''}" data-a="interest" data-v="${e.id}" aria-pressed="${on}">${on?'✓ You’re interested':'I’m interested'}</button></div></section>`}).join('');
+  return `<div class="scroll home"><section class="hero">${heroArt()}<button class="hinit" data-a="go" data-v="profile" aria-label="Your profile">${esc(initials(S.user.name))}</button><div class="hbody"><h1 class="motto">Never stop<br>throwing</h1></div><div class="hcta"><button class="btn" style="min-height:68px;font-size:24px" data-a="go" data-v="play">${S.active?'Resume playing':'Start playing'}</button><div class="hdown" aria-hidden="true">Events ↓</div></div></section>
+  <div class="evhead">Events</div>${ev}
+  <section class="learn"><h2>New to disc golf?</h2><p>Learn the rules, discs and your first throw.</p><button class="btn sec" data-a="guides" data-v="home">Open the guides</button></section></div>`;
 }
 
 function goalCard(){
@@ -527,15 +540,12 @@ function roundDetail(r){
    ${tileH('Average putt',ftv(m.avgPutt),'Your last throw on each hole')}
    ${tileH('Longest putt',ftv(m.pLong),'Your farthest putt')}
   </div>
-  ${ui.fresh?`<div class="row2"><button class="btn sm sec" data-a="go" data-v="home">Home</button><button class="btn sm" data-a="go" data-v="stats">View Stats</button></div>`:''}</div>`;
+  ${ui.fresh?`<div class="row2"><button class="btn sm sec" data-a="go" data-v="home">Home</button><button class="btn sm" data-a="go" data-v="stats">View Activity</button></div>`:''}</div>`;
 }
 
 /* --- stats --- */
 const ftv=n=>n?`${Math.round(n)} <small>ft</small>`:'—';
 const tileH=(k,v,h)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div>${h?`<div class="h">${h}</div>`:''}</div>`;
-const RANGES=[['W','This week','week'],['M','This month','month'],['Y','This year','year'],['ALL','All activity','all time']];
-const RDAYS={W:7,M:30,Y:365};
-const inRange=(rs,k)=>k==='ALL'?rs:rs.filter(r=>r.date>=ago(RDAYS[k]));
 function verdict(m){
   const v=m.holes?m.toPar/m.holes:0;
   if(v<=-.3)return{w:'Great day',s:'You played well under par. Enjoy it!',tone:'great'};
@@ -551,29 +561,24 @@ function actRow(r){
 }
 const kv=rows=>`<dl class="kv">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 function vStats(){
-  const k=ui.range||'W';
-  const bar=`<div class="rangebar" role="tablist" aria-label="Time range">${RANGES.map(([id,l,sr])=>`<button class="rb${k===id?' on':''}" role="tab" aria-selected="${k===id}" aria-label="${l}" data-a="range" data-v="${id}">${id}</button>`).join('')}</div>`;
-  if(!S.rounds.length)return `<div class="scroll"><h1>My Stats</h1>${bar}${emptyRounds()}</div>`;
-  const all=[...S.rounds].sort((x,y)=>(y.date+(y.start||0)).localeCompare(x.date+(x.start||0))||(y.start||0)-(x.start||0));
-  let list=inRange(all,k),title=RANGES.find(r=>r[0]===k)[1],note='';
-  if(!list.length){list=all.slice(0,3);title='Recent activity';note=`<p class="quiet">Nothing in the last ${RANGES.find(r=>r[0]===k)[2]} yet. Here’s your recent activity.</p>`}
-  const a=agg(list),n=list.length;
-  const overall=kv([['Rounds',a.rounds],['Holes played',a.holes],['Throws per hole',f1(a.avgScore)],['Average first throw',a.avgDrive!=null?Math.round(a.avgDrive)+' ft':'—'],['Farthest throw',a.long?Math.round(a.long)+' ft':'—'],['Average putt',a.avgPutt!=null?Math.round(a.avgPutt)+' ft':'—']]);
+  if(!S.rounds.length)return `<div class="scroll"><h1>Activity</h1>${emptyRounds()}</div>`;
+  const all=[...S.rounds].sort((x,y)=>(y.date+String(y.start||0).padStart(15,'0')).localeCompare(x.date+String(x.start||0).padStart(15,'0')));
+  const a=agg(all);
   const g=S.goal,f=ui.form;
   const goal=g?`${goalCard()}<div style="margin-top:12px"><button class="btn ghost" style="color:var(--muted)" data-a="goaldel">Remove goal</button></div>`:
   `<form data-submit="goal" novalidate class="flatform"><label class="s" for="gm" style="margin-top:0">I want to improve my…</label><select id="gm" name="gm"><option value="avgPutt"${f.gm!=='longPutt'?' selected':''}>Typical putt distance</option><option value="longPutt"${f.gm==='longPutt'?' selected':''}>Longest putt</option></select><label class="s" for="gt">Goal distance (ft)</label><input id="gt" name="gt" type="number" step="1" inputmode="numeric" placeholder="For example: 25" value="${esc(f.gt||'')}">${ui.err?`<div class="err" role="alert">${esc(ui.err)}</div>`:''}<div style="margin-top:14px"><button class="btn sm" type="submit">Set goal</button></div></form>`;
-  return `<div class="scroll stats"><h1>My Stats</h1>${bar}
-  <h2 class="sec">${title}</h2>${note}
-  <div class="alist">${list.map(actRow).join('')}</div>
-  ${n>1||k==='ALL'?`<h2 class="sec">Overall</h2>${overall}`:''}
-  ${workOn(agg(all))}
+  return `<div class="scroll stats"><h1>Activity</h1><p class="sub" style="margin:0">Your game, overall</p>
+  <h2 class="sec">Overall</h2>${kv([['Rounds',a.rounds],['Holes played',a.holes],['Throws per hole',f1(a.avgScore)],['Average first throw',a.avgDrive!=null?Math.round(a.avgDrive)+' ft':'—'],['Farthest throw',a.long?Math.round(a.long)+' ft':'—'],['Average putt',a.avgPutt!=null?Math.round(a.avgPutt)+' ft':'—']])}
+  <h2 class="sec">Rounds</h2>
+  <div class="alist">${all.map(actRow).join('')}</div>
+  ${workOn(a)}
   <h2 class="sec">Putting goal</h2>${goal}
   <dl class="gloss" style="margin-top:28px"><dt>Par</dt><dd>The number of throws a good player is expected to need on a hole.</dd><dt>Putt</dt><dd>Your last short throw into the basket.</dd></dl></div>`;
 }
 function workOn(a){
-  const kinds=[['driving','Driving','Long throws',0],['mid','Mid-range','Approach throws',3],['putting','Putting','Near the basket',5]];
+  const kinds=[['driving','Driving','Long throws','Distance Driver'],['mid','Mid-range','Approach throws','Midrange'],['putting','Putting','Near the basket','Putter']];
   const k=ui.workTab||'driving',w=workTips(k,a,S.rounds);
-  const tabs=kinds.map(([id,l,sub,av])=>{const on=k===id;return `<button class="wtab${on?' on':''}" role="tab" aria-selected="${on}" data-a="worktab" data-v="${id}">${on?'<span class="wchk" aria-hidden="true">✓</span>':''}${avatar(av,40)}<b>${l}</b><span>${sub}</span></button>`}).join('');
+  const tabs=kinds.map(([id,l,sub,av])=>{const on=k===id;return `<button class="wtab${on?' on':''}" role="tab" aria-selected="${on}" data-a="worktab" data-v="${id}">${on?'<span class="wchk" aria-hidden="true">✓</span>':''}${discIcon(DTYPES[av].color,38)}<b>${l}</b><span>${sub}</span></button>`}).join('');
   return `<h2 style="margin-top:6px">What do you want to work on?</h2>
   <div class="wtabs" role="tablist" aria-label="Choose what to work on">${tabs}</div>
   <div class="wpanel" role="tabpanel"><div class="wsel">Selected: <b>${w.title}</b></div><div class="wnum">${w.num}</div>
@@ -582,14 +587,14 @@ function workOn(a){
 function sheetHtml(){
   const r=S.rounds.find(x=>x.id===ui.sheet);if(!r)return '';
   const m=rm(r),v=verdict(m);
-  const badges=r.holes.map((h,i)=>{if(!played(h))return '';const sc=h.throws.length,d=sc-parOf(r.course,i);const cls=sc===1?'ace':d<=-1?'under':d===0?'even':d===1?'over':'over2';return `<span class="sc ${cls}" title="Hole ${i+1}">${sc}</span>`}).join('');
   return `<div class="sheet${ui.sheetClosing?' out':''}" role="dialog" aria-modal="true" aria-label="${esc(matchTitle(r))}">
    <div class="shead"><div class="stime">${longDay(r.date)}${r.start?' · '+clock(r.start):''}</div><button class="sx" data-a="sheetclose" aria-label="Close">✕</button></div>
    <h1 class="stitle">${esc(matchTitle(r))}</h1>
    <div class="sloc">${[esc(r.course),plural(m.holes,'hole'),r.mins?durTxt(r.mins):''].filter(Boolean).join(' · ')}</div>
    <div class="verdict ${v.tone}"><b>${v.w}</b><span>${v.s}</span></div>
    ${kv([['Throws',m.score],['Score',parWords(m.toPar)],['Average first throw',m.avgDrive!=null?Math.round(m.avgDrive)+' ft':'—'],['Farthest throw',m.long?Math.round(m.long)+' ft':'—'],['Average putt',m.avgPutt!=null?Math.round(m.avgPutt)+' ft':'—']])}
-   <div class="hbadges" aria-label="Throws on each hole">${badges}</div>
+   <h2 class="sec">Scoreboard</h2>
+   <table class="sb"><thead><tr><th>Hole</th><th class="n">Par</th><th class="n">Throws</th><th>Result</th></tr></thead><tbody>${r.holes.map((h,i)=>{if(!played(h))return '';const sc=h.throws.length,p=parOf(r.course,i),d=sc-p,res=holeResult(sc,p),cls=sc===1?'ace':d<=-1?'under':d===0?'even':d===1?'over':'over2';return `<tr><td>${i+1}</td><td class="n">${p}</td><td class="n"><span class="sc ${cls}">${sc}</span></td><td>${esc(res.word.replace('!',''))}</td></tr>`}).join('')}<tr class="tot"><td>Total</td><td class="n">${m.par}</td><td class="n">${m.score}</td><td>${parWords(m.toPar)}</td></tr></tbody></table>
    <h2 class="sec">Notes</h2>
    <textarea name="note" rows="3" placeholder="How did it go? Add a note…" aria-label="Note about this round">${esc(ui.form.note||'')}</textarea>
    <div class="srow"><button class="btn sm" data-a="notesave">Save note</button><button class="btn ghost" style="width:auto;color:var(--cyan)" data-a="sheetdisc">+ Add your disc</button></div>
@@ -608,8 +613,7 @@ function vGuides(){
 /* --- profile --- */
 function vProfile(){
   const u=S.user;
-  return `<div class="scroll"><div style="display:flex;justify-content:center;margin:8px 0 10px">${avatar(S.avatar,84)}</div><h1 style="text-align:center">${esc(u.name)}</h1><p class="sub" style="text-align:center">${esc(u.email)}</p>
-  <div class="card"><h3 style="margin-bottom:8px">Pick your player</h3><div class="avgrid" role="radiogroup" aria-label="Player icon">${PLAYERS.map((p,n)=>`<button class="avbtn${(S.avatar||0)===n?' on':''}" role="radio" aria-checked="${(S.avatar||0)===n}" data-a="avatar" data-v="${n}" aria-label="Player ${n+1}">${avatar(n,52)}</button>`).join('')}</div></div>
+  return `<div class="scroll"><div class="avatar" aria-hidden="true">${esc(initials(u.name))}</div><h1 style="text-align:center">${esc(u.name)}</h1><p class="sub" style="text-align:center">${esc(u.email)}</p>
   <div class="card"><label class="s" for="level" style="margin-top:0">Experience level</label><select id="level" name="level">${['Beginner','Intermediate','Experienced','Competitor'].map(l=>`<option${S.level===l?' selected':''}>${l}</option>`).join('')}</select></div>
   <div class="tiles"><div class="tile"><div class="k">Rounds</div><div class="v">${S.rounds.length}</div></div><div class="tile"><div class="k">Discs in bag</div><div class="v">${S.discs.length}</div></div></div>
   <div class="stack">
@@ -626,7 +630,7 @@ let lastKey='';
 function render(){
   const app=document.getElementById('app');
   const sc=app.querySelector('.scroll');
-  const key=ui.screen+(ui.screen==='stats'?ui.range:'')+(ui.screen==='play'&&S.active?'r'+S.active.cur:'')+ui.auth+(S.session?'1':'0');
+  const key=ui.screen+''+(ui.screen==='play'&&S.active?'r'+S.active.cur:'')+ui.auth+(S.session?'1':'0');
   const keep=sc&&key===lastKey?sc.scrollTop:0;
   const authed=S.user&&S.session;
   let body,back=null;
@@ -639,7 +643,7 @@ function render(){
   else if(ui.screen==='guides'){body=vGuides();back=ui.back}
   else if(ui.screen==='round'){const r=S.rounds.find(x=>x.id===ui.roundId);body=r?roundDetail(r):vHome();back=ui.fresh?null:ui.back}
   const navActive=['guides','round'].includes(ui.screen)?ui.back:ui.screen;
-  app.innerHTML=`<div class="top">${back?`<button class="back" data-a="${authed?'go':'auth'}" data-v="${back}" aria-label="Back">‹ Back</button>`:''}${logo(40)}</div>${body}${authed?`<nav class="tabs" aria-label="Main">${NAV.map(([k,l])=>`<button data-a="go" data-v="${k}" ${navActive===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${l}</button>`).join('')}</nav>`:''}${ui.toast?`<div class="toast" role="status">${esc(ui.toast)}</div>`:''}${ui.result&&ui.screen==='play'?resultOverlay():''}${ui.sheet&&ui.screen==='stats'?sheetHtml():''}`;
+  app.innerHTML=`<div class="top">${back?`<button class="back" data-a="${authed?'go':'auth'}" data-v="${back}" aria-label="Back">‹ Back</button>`:''}${logo(40)}</div>${body}${authed?`<nav class="tabs" aria-label="Main">${NAV.map(([k,l])=>`<button data-a="go" data-v="${k}" ${navActive===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${l}</button>`).join('')}</nav>`:''}${ui.toast?`<div class="toast" role="status">${esc(ui.toast)}</div>`:''}${ui.result&&ui.screen==='play'?resultOverlay():''}${ui.sheet&&ui.screen==='stats'?sheetHtml():''}${ui.splash?`<div class="splash" data-a="skipsplash" role="img" aria-label="Flite"><div class="spl">${logo(110)}</div><div class="spring"></div></div>`:''}`;
   const n=app.querySelector('.scroll');if(n)n.scrollTop=keep;
   layoutMap();
   lastKey=key;
@@ -725,10 +729,10 @@ async function act(a,v,el){
   case 'skipres':settleResult();render();break;
   case 'discnext':{const names=S.discs.map(d=>d.name);if(names.length>1){S.curDisc=names[(names.indexOf(curDisc())+1)%names.length];save();render()}break}
   case 'worktab':ui.workTab=v;render();break;
-  case 'avatar':S.avatar=Number(v);save();render();break;
+  case 'skipsplash':endSplash();break;
+  case 'interest':{S.interest=S.interest||[];S.interest=S.interest.includes(v)?S.interest.filter(x=>x!==v):[...S.interest,v];save();render();break}
   case 'dtype':ui.form.dtype=v;render();break;
   case 'round':case 'sheet':{const r=S.rounds.find(x=>x.id===v);if(!r)break;ui.screen='stats';ui.sheet=v;ui.sheetClosing=false;ui.form={note:r.note||''};render();break}
-  case 'range':ui.range=v;ui.err='';ui.form={};render();break;
   case 'sheetclose':ui.sheetClosing=true;render();setTimeout(()=>{ui.sheet=null;ui.sheetClosing=false;render()},220);break;
   case 'sheetdisc':ui.sheet=null;go('bag');break;
   case 'notesave':{const r=S.rounds.find(x=>x.id===ui.sheet);if(r){r.note=(ui.form.note||'').trim();save();toast('Note saved')}render();break}
@@ -748,4 +752,7 @@ async function act(a,v,el){
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el)act(el.dataset.a,el.dataset.v,el)});
 document.addEventListener('input',e=>{const n=e.target.name;if(!n)return;if(n==='level'){S.level=e.target.value;save();return}ui.form[n]=e.target.value});
 document.addEventListener('submit',e=>{e.preventDefault();act(e.target.dataset.submit,null,e.target)});
-render();
+function endSplash(){if(!ui.splash)return;ui.splash=false;if(S.user&&S.session){ui.screen='play';ensureMap()}render()}
+function startSplash(ms){ui.splash=true;render();setTimeout(endSplash,ms)}
+const IS_NODE=typeof process!=='undefined'&&!!(process.versions&&process.versions.node);
+if(IS_NODE)render();else startSplash(2000);

@@ -44,7 +44,8 @@ app.js       App state, screens, and logic
 ## Features
 
 - **Account:** create an account or log in. "Explore the demo as Alex" loads sample data.
-- **Home:** start or resume a round, see recent activity and putting-goal progress.
+- **Launch:** a short Flite logo animation plays, then the app opens on the **Play** screen.
+- **Home:** an illustrated disc golfer with the line "Never stop throwing" and a **Start playing** button. Scroll down for full-screen **Events** sections (sample events in this prototype) with an "I'm interested" button.
 - **Play:** choose a course on a map, then track the round.
   - **Course map:** Flite first shows a screen asking permission to use your location (**Allow location & find courses**, or **Not now** for sample courses). Pins then show nearby disc golf courses. Tap a pin (or a course chip) to choose one. Flite finds courses within about 30 miles using OpenStreetMap data, and sorts them by distance.
   - One disc-shaped button: **Start / Throw**, then the button turns orange and says **Walk to Disc** for a few seconds while you walk to your disc. Flite then measures the distance on its own and goes back to **Start Throw**, so there's nothing extra to tap. The distance is saved and the next throw is ready. No list of distances is shown.
@@ -52,10 +53,9 @@ app.js       App state, screens, and logic
   - **In the basket!** ends the hole and plays a short result animation (Birdie, Par, Bogey…), then moves on to the next hole automatically (tap to skip). The last hole leads to the scoreboard. Hole score is the number of throws; the last throw counts as the putt.
 - **Round summary:** the scoreboard (hole, par, throws, result in words) is on top, with round statistics below.
 - **Bag:** a simple list of your discs with color-coded types (putter, mid-range, drivers). Add a disc by name and kind; no flight numbers.
-- **Stats:** a light, underlined layout with a **W / M / Y / ALL** bar at the top. Each round is one simple row (date and weekday, time, course, holes played, time spent). If nothing happened in the chosen range, your recent activity is shown instead. Tap a round and a sheet slides up with a title like "Friday Evening Match", a friendly verdict (Great / Good / Okay day, Could've been better, Needs working), a few key numbers, a row of hole scores, a notes box and an **Add your disc** link. Below the list: an **Overall** summary, the **What do you want to work on?** tabs (Driving / Mid-range / Putting) and the putting goal.
-- **Player icons:** pick an illustrated player on the Profile screen; it shows on Home and next to the work-on tabs. These are generic illustrations, not real people.
+- **Activity:** an overall summary and a simple list of all your rounds (date, time, course, holes, time spent). Tap a round and a sheet slides up with a title like "Friday Evening Match", a friendly verdict, key numbers, the full scoreboard, a notes box and an **Add your disc** link. Below: the **What do you want to work on?** tabs (Driving / Mid-range / Putting) and the putting goal.
+- **Profile:** your account initials, experience level, sample data, clear data and log out.
 - **Guides:** beginner and advanced guides for rules, discs, throwing, putting and drills.
-- **Profile:** experience level, sample data, clear data, and log out.
 
 ## Personas and flows
 
