@@ -45,12 +45,15 @@ app.js       App state, screens, and logic
 
 - **Account:** create an account or log in. "Explore the demo as Alex" loads sample data.
 - **Home:** start or resume a round, see recent activity and putting-goal progress.
-- **Play:** pick a course and track 18 holes.
+- **Play:** choose a course on a map, then track the round.
+  - **Course map:** pins show nearby disc golf courses. Tap a pin (or a course chip) to choose one. Flite asks for your location, finds courses within about 30 miles using OpenStreetMap data, and sorts them by distance.
   - One large button: **Start Throw**, then **Mark Landing**. The distance is saved and the next throw is ready.
   - If a distance can't be measured, retry or type it in. Saved throws can be edited or deleted.
-  - Putts are counted per hole, with a scorecard strip for jumping between holes.
+  - **Holed Out · Next Hole** ends the hole. Hole score is the number of throws, and the last throw on each hole counts as the putt.
+  - A scorecard strip lets you jump between holes.
+- **Round summary:** the scoreboard (hole, par, score, +/−) is on top, with round statistics below.
 - **Bag:** add and remove discs with flight numbers and see per-disc usage.
-- **Stats:** overview tiles, score-vs-par chart, areas to improve, round history with side-by-side comparison, and putting stats with goals.
+- **Stats:** overview tiles, score-vs-par chart, areas to improve, round history with side-by-side comparison, and putting stats (from each hole's last throw) with goals.
 - **Guides:** beginner and advanced guides for rules, discs, throwing, putting and drills.
 - **Profile:** experience level, sample data, clear data, and log out.
 
@@ -80,7 +83,8 @@ Typeface: Roboto.
 - Distance measuring is **simulated**. Real GPS or smartwatch tracking is a design concept and is not implemented.
 - Accounts live only in the browser, with no server. Passwords are hashed client-side, but this is not real authentication.
 - Sample rounds are generated demo data, not real performance data.
-- Putts are counted per hole. Distance-based putting stats (Circle 1 and 2) are not built.
+- Putting stats come from the last throw on each hole. A hole finished in one throw (an ace) is not counted as a putt.
+- The course map needs location permission and a network connection for live nearby courses and map tiles. Without them it falls back to a few sample Milwaukee-area courses. Hole lengths and pars are simulated.
 - Social play (friends and groups) and smartwatch support are not built.
 
 ## Open design questions
