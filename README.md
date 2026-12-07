@@ -52,7 +52,8 @@ app.js       App state, screens, and logic
   - **In the basket!** ends the hole and plays a short result animation (Birdie, Par, Bogey…), then moves on to the next hole automatically (tap to skip). The last hole leads to the scoreboard. Hole score is the number of throws; the last throw counts as the putt.
 - **Round summary:** the scoreboard (hole, par, throws, result in words) is on top, with round statistics below.
 - **Bag:** a simple list of your discs with color-coded types (putter, mid-range, drivers). Add a disc by name and kind; no flight numbers.
-- **Stats:** plain-language Summary (latest round, "your numbers", throws bar chart, what to work on, small glossary), My rounds with side-by-side comparison, and Putting (from each hole’s last throw), with goals.
+- **Stats:** plain-language Summary (latest round, "your numbers", throws bar chart, a **What do you want to work on?** section with Driving / Mid-range / Putting tabs (the selected tab is highlighted with a check) and tips for each, small glossary), My rounds with side-by-side comparison, and Putting (from each hole’s last throw), with goals.
+- **Player icons:** pick an illustrated player on the Profile screen; it shows on Home and next to the work-on tabs. These are generic illustrations, not real people.
 - **Guides:** beginner and advanced guides for rules, discs, throwing, putting and drills.
 - **Profile:** experience level, sample data, clear data, and log out.
 

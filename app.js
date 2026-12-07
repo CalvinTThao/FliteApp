@@ -90,6 +90,43 @@ function agg(rs){
 const byDateDesc=(a,b)=>b.date.localeCompare(a.date)||0;
 const byDateAsc=(a,b)=>a.date.localeCompare(b.date)||0;
 
+const PLAYERS=[
+ {skin:'#F1C9A5',hair:'#3B2A20',style:'short',shirt:'#1DDDFD'},
+ {skin:'#8D5A3C',hair:'#1A1210',style:'long',shirt:'#FF8FB1'},
+ {skin:'#C98E64',hair:'#6B3E1F',style:'cap',shirt:'#FFD166'},
+ {skin:'#F7DCC4',hair:'#C9A24B',style:'bun',shirt:'#8FA8FF'},
+ {skin:'#5C3A26',hair:'#0E0A08',style:'short',shirt:'#7BE0A4'},
+ {skin:'#E0AC82',hair:'#2A1B14',style:'cap',shirt:'#FF8A3D'},
+ {skin:'#A8714B',hair:'#2A1B14',style:'bun',shirt:'#C9A8FF'},
+ {skin:'#F1C9A5',hair:'#B5482B',style:'long',shirt:'#FAFBFD'}
+];
+function avatar(i,size=56){
+  const p=PLAYERS[((i||0)%PLAYERS.length+PLAYERS.length)%PLAYERS.length];
+  const hair={short:`<path d="M17 24c0-9 6-13 11-13s11 4 11 13c-4-5-18-5-22 0z" fill="${p.hair}"/>`,
+   long:`<path d="M16 26c-1-11 5-16 12-16s13 5 12 16v10c-2 0-3-2-3-5v-6c-3-3-15-3-18 0v6c0 3-1 5-3 5z" fill="${p.hair}"/>`,
+   cap:`<path d="M17 23c0-9 5-12 11-12s11 3 11 12z" fill="${p.shirt}"/><path d="M26 23h17c0 2-3 3-6 3h-11z" fill="${p.shirt}"/>`,
+   bun:`<circle cx="28" cy="9" r="5" fill="${p.hair}"/><path d="M17 24c0-9 6-13 11-13s11 4 11 13c-4-5-18-5-22 0z" fill="${p.hair}"/>`}[p.style];
+  return `<svg viewBox="0 0 56 56" width="${size}" height="${size}" role="img" aria-label="Player icon" style="flex:none"><circle cx="28" cy="28" r="28" fill="#1B3270"/><clipPath id="av${i}"><circle cx="28" cy="28" r="28"/></clipPath><g clip-path="url(#av${i})"><path d="M6 60c0-14 10-20 22-20s22 6 22 20z" fill="${p.shirt}"/><rect x="24" y="32" width="8" height="8" rx="3" fill="${p.skin}"/><ellipse cx="28" cy="25" rx="10" ry="11" fill="${p.skin}"/>${hair}<circle cx="24.5" cy="26" r="1.3" fill="#001234"/><circle cx="31.5" cy="26" r="1.3" fill="#001234"/><path d="M25 31q3 2.4 6 0" stroke="#001234" stroke-width="1.4" fill="none" stroke-linecap="round"/></g></svg>`;
+}
+function midAvg(rs){
+  const d=[];rs.forEach(r=>r.holes.forEach(h=>{const t=h.throws;for(let k=1;k<t.length-1;k++)d.push(t[k].dist)}));
+  return d.length?d.reduce((x,y)=>x+y,0)/d.length:null;
+}
+function workTips(kind,a,rs){
+  const mid=midAvg(rs);
+  if(kind==='driving')return {title:'Driving',num:a.avgDrive!=null?`Your first throws average ${Math.round(a.avgDrive)} ft`:'Play a round to see your driving number',tips:[
+   {t:'Smooth beats strong',d:'A relaxed, level throw usually goes farther and straighter than a hard one.',g:'backhand'},
+   {t:'Use a disc you can control',d:'Fairway or distance drivers are great, but a mid-range off the tee is fine while you build your form.',g:'discs'},
+   {t:'Practice aiming',d:'Pick a tree or sign at the end of the fairway and throw at it.',g:'accuracy'}]};
+  if(kind==='mid')return {title:'Mid-range',num:mid!=null?`Your middle throws average ${Math.round(mid)} ft`:'Throws between your first and last show up here',tips:[
+   {t:'Get inside the circle',d:'Try to land within about 33 ft of the basket. It makes the next throw an easy putt.',g:'putting'},
+   {t:'Pick a go-to mid-range',d:'Carry one mid-range you trust for approach throws and learn how it flies.',g:'discs'},
+   {t:'Aim for control',d:'On approach throws, accurate beats far. Choose the safe landing spot.',g:'accuracy'}]};
+  return {title:'Putting',num:a.avgPutt!=null?`Your putts average ${Math.round(a.avgPutt)} ft`:'Finish a hole to see your putting number',tips:[
+   {t:'Build a routine',d:'Same stance, same breath, same follow-through every putt.',g:'putting'},
+   {t:'Try the putting ladder',d:'Putt from 10, 15, 20 and 25 ft and move back after each make.',g:'ladder'},
+   {t:'Track your progress',d:'Set a putting goal on the Putting tab and watch your numbers improve.',g:'compare'}]};
+}
 function insights(a){
   if(!a.holes)return [{t:'Play a round to get tips',d:'Once you finish a few holes, Flite will show you what to practice.',g:'rules'}];
   const out=[];
@@ -225,7 +262,7 @@ function vHome(){
   const rs=[...S.rounds].sort(byDateDesc);
   const goal=S.goal?goalCard():'';
   const learned=S.read.length;
-  return `<div class="scroll"><h1>Welcome back, ${first}!</h1><p class="sub">Ready for your next round?</p>
+  return `<div class="scroll"><div style="display:flex;align-items:center;gap:12px">${avatar(S.avatar,52)}<div><h1 style="margin:0">Welcome back, ${first}!</h1><p class="sub" style="margin:2px 0 0">Ready for your next round?</p></div></div>
   <div style="margin:22px 0 18px"><button class="btn" style="min-height:72px;font-size:26px" data-a="go" data-v="play">${S.active?'Resume Round':'Start New Round'}</button></div>
   ${goal}
   <h2 style="margin-top:20px">Recent Activity</h2>
@@ -516,10 +553,18 @@ function statsOverview(){
    ${tileH('Average first throw',ftv(a.avgDrive),'How far your first throw goes')}
   </div>
   <div class="card"><h3>Throws in your last rounds</h3><p class="sub small" style="margin-bottom:8px">A shorter bar means fewer throws, which is better.</p>${barsChart(asc.slice(-6))}</div>
-  <h2 style="margin-top:6px">What to work on</h2>
-  ${insights(a).map(x=>`<div class="card tip"><h3>${esc(x.t)}</h3><p style="margin:0 0 12px;color:#DCE5FA">${esc(x.d)}</p><button class="btn sm" data-a="guides" data-v="stats" data-g="${x.g}">Show me how</button></div>`).join('')}
+  ${workOn(a)}
   <div class="card"><h3>New to the words?</h3>
    <dl class="gloss"><dt>Par</dt><dd>The number of throws a good player is expected to need on a hole.</dd><dt>Birdie</dt><dd>One throw fewer than par.</dd><dt>Bogey</dt><dd>One throw more than par.</dd><dt>Putt</dt><dd>Your last short throw into the basket.</dd></dl></div>`;
+}
+function workOn(a){
+  const kinds=[['driving','Driving','Long throws',0],['mid','Mid-range','Approach throws',3],['putting','Putting','Near the basket',5]];
+  const k=ui.workTab||'driving',w=workTips(k,a,S.rounds);
+  const tabs=kinds.map(([id,l,sub,av])=>{const on=k===id;return `<button class="wtab${on?' on':''}" role="tab" aria-selected="${on}" data-a="worktab" data-v="${id}">${on?'<span class="wchk" aria-hidden="true">✓</span>':''}${avatar(av,40)}<b>${l}</b><span>${sub}</span></button>`}).join('');
+  return `<h2 style="margin-top:6px">What do you want to work on?</h2>
+  <div class="wtabs" role="tablist" aria-label="Choose what to work on">${tabs}</div>
+  <div class="card wpanel" role="tabpanel"><div class="wsel">Selected: <b>${w.title}</b></div><div class="wnum">${w.num}</div>
+  ${w.tips.map(x=>`<div class="wtip"><div><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p></div><button class="btn sm" data-a="guides" data-v="stats" data-g="${x.g}">Show me how</button></div>`).join('')}</div>`;
 }
 function statsHistory(){
   const rs=[...S.rounds].sort(byDateDesc);
@@ -570,7 +615,8 @@ function vGuides(){
 /* --- profile --- */
 function vProfile(){
   const u=S.user;
-  return `<div class="scroll"><div class="avatar" aria-hidden="true">${esc(u.name.trim()[0]?.toUpperCase()||'?')}</div><h1 style="text-align:center">${esc(u.name)}</h1><p class="sub" style="text-align:center">${esc(u.email)}</p>
+  return `<div class="scroll"><div style="display:flex;justify-content:center;margin:8px 0 10px">${avatar(S.avatar,84)}</div><h1 style="text-align:center">${esc(u.name)}</h1><p class="sub" style="text-align:center">${esc(u.email)}</p>
+  <div class="card"><h3 style="margin-bottom:8px">Pick your player</h3><div class="avgrid" role="radiogroup" aria-label="Player icon">${PLAYERS.map((p,n)=>`<button class="avbtn${(S.avatar||0)===n?' on':''}" role="radio" aria-checked="${(S.avatar||0)===n}" data-a="avatar" data-v="${n}" aria-label="Player ${n+1}">${avatar(n,52)}</button>`).join('')}</div></div>
   <div class="card"><label class="s" for="level" style="margin-top:0">Experience level</label><select id="level" name="level">${['Beginner','Intermediate','Experienced','Competitor'].map(l=>`<option${S.level===l?' selected':''}>${l}</option>`).join('')}</select></div>
   <div class="tiles"><div class="tile"><div class="k">Rounds</div><div class="v">${S.rounds.length}</div></div><div class="tile"><div class="k">Discs in bag</div><div class="v">${S.discs.length}</div></div></div>
   <div class="stack">
@@ -685,6 +731,8 @@ async function act(a,v,el){
     clearTimeout(resTimer);resTimer=setTimeout(()=>{settleResult();render()},2600);render();break}
   case 'skipres':settleResult();render();break;
   case 'discnext':{const names=S.discs.map(d=>d.name);if(names.length>1){S.curDisc=names[(names.indexOf(curDisc())+1)%names.length];save();render()}break}
+  case 'worktab':ui.workTab=v;render();break;
+  case 'avatar':S.avatar=Number(v);save();render();break;
   case 'dtype':ui.form.dtype=v;render();break;
   case 'round':ui.back=ui.screen;ui.screen='round';ui.roundId=v;ui.fresh=false;render();break;
   case 'statstab':ui.statsTab=v;ui.err='';ui.form={};render();break;
