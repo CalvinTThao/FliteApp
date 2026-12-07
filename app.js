@@ -541,7 +541,7 @@ function roundDetail(r){
    ${tileH('Average putt',ftv(m.avgPutt),'Your last throw on each hole')}
    ${tileH('Longest putt',ftv(m.pLong),'Your farthest putt')}
   </div>
-  ${ui.fresh?`<div class="row2"><button class="btn sm sec" data-a="go" data-v="home">Home</button><button class="btn sm" data-a="go" data-v="stats">View Activity</button></div>`:''}</div>`;
+  ${ui.fresh?`<div class="row2"><button class="btn sm sec" data-a="go" data-v="home">Home</button><button class="btn sm sec" data-a="go" data-v="stats">View Activity</button></div>`:''}</div>`;
 }
 
 /* --- stats --- */
