@@ -568,8 +568,8 @@ function verdict(m){
 }
 const matchTitle=r=>`${dayName(r.date)}${r.start?' '+dayPart(r.start):''} Match`;
 function actRow(r){
-  const m=rm(r),meta=[r.start?clock(r.start):'',esc(r.course)].filter(Boolean).join(' · ');
-  return `<button class="arow" data-a="sheet" data-v="${r.id}"><div><div class="ad">${longDay(r.date)}</div><div class="am">${meta}</div></div><div class="ar"><div>${plural(m.holes,'hole')}</div><div class="am">${r.mins?durTxt(r.mins):'&nbsp;'}</div></div></button>`;
+  const m=rm(r),d=dObj(r.date),meta=[r.start?clock(r.start):'',esc(r.course)].filter(Boolean).join(' · ');
+  return `<button class="arow" data-a="sheet" data-v="${r.id}"><div class="adate"><b>${d.getDate()}</b><span>${MON[d.getMonth()]}</span></div><div class="amid"><div class="ad">${WD[d.getDay()]}</div><div class="am">${meta}</div><div class="am">${plural(m.holes,'hole')}${r.mins?' · '+durTxt(r.mins):''}</div></div><div class="ascore ${verdict(m).tone}">${parShort(m.toPar)}</div></button>`;
 }
 const kv=rows=>`<dl class="kv">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 function vStats(){
@@ -580,7 +580,7 @@ function vStats(){
   const goal=g?`${goalCard()}<div style="margin-top:12px"><button class="btn ghost" style="color:var(--muted)" data-a="goaldel">Remove goal</button></div>`:
   `<form data-submit="goal" novalidate class="flatform"><label class="s" for="gm" style="margin-top:0">I want to improve my…</label><select id="gm" name="gm"><option value="avgPutt"${f.gm!=='longPutt'?' selected':''}>Typical putt distance</option><option value="longPutt"${f.gm==='longPutt'?' selected':''}>Longest putt</option></select><label class="s" for="gt">Goal distance (ft)</label><input id="gt" name="gt" type="number" step="1" inputmode="numeric" placeholder="For example: 25" value="${esc(f.gt||'')}">${ui.err?`<div class="err" role="alert">${esc(ui.err)}</div>`:''}<div style="margin-top:14px"><button class="btn sm" type="submit">Set goal</button></div></form>`;
   return `<div class="scroll stats"><h1>Activity</h1><p class="sub" style="margin:0">Your game, overall</p>
-  <h2 class="sec">Overall</h2>${kv([['Rounds',a.rounds],['Holes played',a.holes],['Throws per hole',f1(a.avgScore)],['Average first throw',a.avgDrive!=null?Math.round(a.avgDrive)+' ft':'—'],['Farthest throw',a.long?Math.round(a.long)+' ft':'—'],['Average putt',a.avgPutt!=null?Math.round(a.avgPutt)+' ft':'—']])}
+  <h2 class="sec">Overall</h2><div class="bignums">${[[a.rounds,'','Rounds played'],[a.holes,'','Holes thrown'],[f1(a.avgScore),'','Throws per hole'],[a.avgDrive!=null?Math.round(a.avgDrive):'—','ft','Average first throw'],[a.long?Math.round(a.long):'—','ft','Farthest throw'],[a.avgPutt!=null?Math.round(a.avgPutt):'—','ft','Average putt']].map(([n,u,l])=>`<div class="bn"><div class="n">${n}${u?`<small>${u}</small>`:''}</div><div class="l">${l}</div></div>`).join('')}</div>
   <h2 class="sec">Rounds</h2>
   <div class="alist">${all.map(actRow).join('')}</div>
   ${workOn(a)}

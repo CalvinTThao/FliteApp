@@ -319,3 +319,21 @@ nav.tabs{grid-template-columns:repeat(4,1fr)}
 /* top bar spacing: equal space above and below the circle and logo */
 .top{padding:14px 20px 14px;min-height:0}
 .scroll{padding-top:0}
+
+/* activity: big numbers + lighter rounds list */
+.bignums{display:grid;grid-template-columns:1fr 1fr;gap:26px 16px;margin-top:10px}
+.bn .n{font-size:44px;font-weight:900;line-height:1;color:#fff}
+.bn .n small{font-size:18px;font-weight:700;color:var(--muted);margin-left:4px}
+.bn .l{margin-top:6px;color:var(--muted);font-size:14px}
+.arow{border-bottom:0;padding:14px 0;gap:16px;align-items:center}
+.adate{flex:none;width:52px;text-align:center}
+.adate b{display:block;font-size:30px;line-height:1;font-weight:900}
+.adate span{display:block;margin-top:2px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--cyan)}
+.amid{flex:1;min-width:0}
+.amid .ad{font-size:18px;font-weight:800}
+.amid .am{font-size:13px;color:var(--muted);margin-top:1px}
+.ascore{flex:none;font-size:14px;font-weight:800;padding:5px 12px;border-radius:99px;background:var(--navy-3);color:#DCE5FA}
+.ascore.great,.ascore.good{background:rgba(123,224,164,.16);color:#7BE0A4}
+.ascore.meh,.ascore.low{background:rgba(255,138,61,.16);color:#FF8A3D}
+.alist .arow+.arow{border-top:1px solid rgba(35,59,124,.5)}
+.sb th:last-child,.sb td:last-child{padding-left:18px}
