@@ -53,7 +53,7 @@ const parOf=(course,i)=>holeLen(course,i)<=360?3:4;
 
 /* ---------- state ---------- */
 const KEY='flite.v1';
-const fresh=()=>({user:null,session:false,discs:[],rounds:[],goal:null,active:null,read:[],level:'Beginner'});
+const fresh=()=>({user:null,session:false,discs:[],rounds:[],goals:[],active:null,read:[],level:'Beginner'});
 function load(){try{
   const x=JSON.parse(localStorage.getItem(KEY));if(!x||typeof x!=='object')return null;
   const s=Object.assign(fresh(),x);
@@ -117,7 +117,7 @@ function workTips(kind,a,rs){
   return {title:'Putting',num:a.avgPutt!=null?`Your putts average ${Math.round(a.avgPutt)} ft`:'Finish a hole to see your putting number',tips:[
    {t:'Build a routine',d:'Same stance, same breath, same follow-through every putt.',g:'putting'},
    {t:'Try the putting ladder',d:'Putt from 10, 15, 20 and 25 ft and move back after each make.',g:'ladder'},
-   {t:'Track your progress',d:'Set a putting goal on the Putting tab and watch your numbers improve.',g:'compare'}]};
+   {t:'Track your progress',d:'Set a weekly goal in the Goals tab and watch your numbers improve.',g:'compare'}]};
 }
 function insights(a){
   if(!a.holes)return [{t:'Play a round to get tips',d:'Once you finish a few holes, Flite will show you what to practice.',g:'rules'}];
@@ -215,9 +215,10 @@ const IC={
  bag:'<path d="M8 6a4 4 0 018 0"/><path d="M6 8h12a1 1 0 011 1v11H5V9a1 1 0 011-1z"/><path d="M9 14h6"/>',
  play:'<circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/>',
  stats:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+ goals:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
  profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'
 };
-const NAV=[['home','Home'],['bag','Bag'],['play','Play'],['stats','Activity']];
+const NAV=[['home','Home'],['bag','Bag'],['play','Play'],['goals','Goals'],['stats','Activity']];
 const logo=(h=44)=>`<svg class="logo" viewBox="0 0 220 70" height="${h}" role="img" aria-label="Flite"><path d="M44 28C84 8 140 4 176 13" fill="none" stroke="#1DDDFD" stroke-width="3" stroke-linecap="round"/><ellipse cx="182" cy="13" rx="15" ry="5.5" fill="#1DDDFD" transform="rotate(-12 182 13)"/><text x="110" y="62" text-anchor="middle" font-family="Roboto,Arial,sans-serif" font-weight="900" font-style="italic" font-size="54" fill="#FAFBFD" letter-spacing="-1">Flite</text></svg>`;
 
 /* ---------- views ---------- */
@@ -295,24 +296,22 @@ function vHome(){
   <section class="learn"><h2>New to disc golf?</h2><p>Learn the rules, discs and your first throw.</p><button class="btn sec" data-a="guides" data-v="home">Open the guides</button></section></div>`;
 }
 
-function goalCard(){
-  const g=S.goal,gp=goalProgress();
-  const label=g.metric==='avgPutt'?'Avg putt distance':'Longest putt';
-  const cur=gp.cur==null?'—':Math.round(gp.cur)+' ft';
-  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Putting goal</h3><span class="pill${gp.pct>=100?' fill':''}">${gp.pct>=100?'Reached':Math.round(gp.pct)+'%'}</span></div><p class="sub" style="margin:6px 0 0">${label}: ${cur} now · target ≥ ${Math.round(g.target)} ft</p><div class="bar"><i style="width:${gp.pct}%"></i></div></div>`;
+/* ---------- weekly goals ---------- */
+const GOAL_TYPES={
+ rounds:{label:'Play rounds',hint:'Finish rounds this week',q:'How many rounds?',unit:'rounds',presets:[1,2,3],title:n=>`Play ${plural(n,'round')}`,val:a=>a.rounds},
+ holes:{label:'Play holes',hint:'Total holes you throw',q:'How many holes?',unit:'holes',presets:[9,18,36],title:n=>`Play ${plural(n,'hole')}`,val:a=>a.holes},
+ putt:{label:'Sink a long putt',hint:'Your farthest putt of the week',q:'How far? (feet)',unit:'ft',presets:[20,30,40],title:n=>`Sink a ${n} ft putt`,val:a=>a.pLong||0},
+ throw:{label:'Throw far',hint:'Your farthest throw of the week',q:'How far? (feet)',unit:'ft',presets:[250,300,350],title:n=>`Throw ${n} ft or farther`,val:a=>a.long||0}
+};
+function weekRange(off){
+  const dow=(new Date().getDay()+6)%7;           // Monday = 0
+  const start=ago(dow+7*off),end=ago(dow+7*off-6);
+  return {start,end,dow};
 }
-function metricVal(o,m){return m==='avgPutt'?o.avgPutt:(o.pLong||null)}
-function goalProgress(){
-  const g=S.goal;
-  const last=[...S.rounds].sort(byDateDesc).slice(0,3);
-  const cur=last.length?metricVal(agg(last),g.metric):null;
-  let p=0;
-  if(cur!=null){
-    if(cur>=g.target)p=100;
-    else if(g.baseline!=null&&g.baseline<g.target)p=Math.max(0,Math.min(100,(cur-g.baseline)/(g.target-g.baseline)*100));
-    else p=Math.max(0,Math.min(100,cur/g.target*100));
-  }
-  return {cur,pct:p};
+const weekRounds=off=>{const w=weekRange(off);return S.rounds.filter(r=>r.date>=w.start&&r.date<=w.end)};
+function goalProg(g,off=0){
+  const T=GOAL_TYPES[g.type],cur=T.val(agg(weekRounds(off)));
+  return {cur,pct:Math.max(0,Math.min(100,cur/g.target*100)),done:cur>=g.target,T};
 }
 
 const DTYPES={
@@ -573,19 +572,43 @@ function actRow(r){
   return `<button class="arow" data-a="sheet" data-v="${r.id}"><div class="adate"><b>${d.getDate()}</b><span>${MON[d.getMonth()]}</span></div><div class="amid"><div class="ad">${WD[d.getDay()]}</div><div class="am">${meta}</div><div class="am">${plural(m.holes,'hole')}${r.mins?' · '+durTxt(r.mins):''}</div></div><div class="ascore ${verdict(m).tone}">${parShort(m.toPar)}</div></button>`;
 }
 const kv=rows=>`<dl class="kv">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+function vGoals(){
+  const w=weekRange(0),goals=S.goals||[],lw=weekRange(1),left=6-w.dow;
+  const lastGoals=goals.filter(g=>g.created<=lw.end);
+  const lastDone=lastGoals.filter(g=>goalProg(g,1).done).length;
+  const rows=goals.map(g=>{const p=goalProg(g),T=p.T,cur=Math.round(p.cur);
+    return `<div class="grow${p.done?' done':''}"><div class="gtop"><div class="gtitle">${esc(T.title(g.target))}</div>${p.done?'<span class="gok">✓ Reached</span>':''}</div><div class="gnum"><b>${Math.min(cur,9999)}</b> of ${g.target}${T.unit==='ft'?' ft':' '+T.unit}</div><div class="gbar" role="progressbar" aria-valuenow="${Math.round(p.pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p.pct}%"></i></div><div class="gfoot"><span class="muted small">${esc(T.hint)}</span><button class="dx" data-a="goaldel" data-v="${g.id}" aria-label="Remove goal ${esc(T.title(g.target))}">Remove</button></div></div>`}).join('');
+  let add='';
+  if(ui.gadd){
+    const ty=ui.gtype||'rounds',T=GOAL_TYPES[ty],f=ui.form;
+    const kinds=Object.keys(GOAL_TYPES).map(k=>{const on=ty===k;return `<button type="button" class="kind${on?' on':''}" data-a="gtype" data-v="${k}" role="radio" aria-checked="${on}"><div class="dmid"><div class="nm">${GOAL_TYPES[k].label}</div><div class="am">${GOAL_TYPES[k].hint}</div></div>${on?'<span class="kchk" aria-hidden="true">✓</span>':''}</button>`}).join('');
+    const chips=T.presets.map(n=>{const on=(f.gt===undefined||f.gt==='')&&ui.gtarget===n;return `<button type="button" class="tchip${on?' on':''}" data-a="gpreset" data-v="${n}" aria-pressed="${on}">${n}${T.unit==='ft'?' ft':''}</button>`}).join('');
+    add=`<form data-submit="goalsave" novalidate class="flatform" style="margin-top:8px"><h2 class="sech" style="margin-top:22px">1. Pick a goal</h2><div class="kinds" role="radiogroup">${kinds}</div>
+    <h2 class="sech">2. ${T.q}</h2><div class="tchips">${chips}</div>
+    <label class="s" for="gt">Or type your own</label><input id="gt" name="gt" type="number" inputmode="numeric" min="1" placeholder="For example: ${T.presets[1]}" value="${esc(f.gt||'')}">
+    ${ui.err?`<div class="err" role="alert">${esc(ui.err)}</div>`:''}
+    <div class="row2" style="margin-top:22px"><button class="btn sec" type="button" data-a="goalcancel">Cancel</button><button class="btn" type="submit">Save goal</button></div></form>`;
+  }
+  const starters=[['rounds:2','Play 2 rounds'],['holes:18','Play 18 holes'],['putt:25','Sink a 25 ft putt']];
+  const empty=!goals.length&&!ui.gadd?`<div style="margin-top:10px"><p class="quiet" style="font-size:16px;margin:0 0 6px">Pick something small to aim for this week.</p>${starters.map(([v,l])=>`<button class="lrow" data-a="goalstart" data-v="${v}"><div><div class="nm">${l}</div><div class="am">Tap to add</div></div><span class="chev" aria-hidden="true">+</span></button>`).join('')}</div>`:'';
+  return `<div class="scroll stats"><h1>Goals</h1><p class="sub" style="margin:0">This week · ${longDay(w.start)} – ${longDay(w.end)}</p>
+  <div class="wkleft">${left===0?'Last day of the week':plural(left,'day')+' left this week'}</div>
+  ${goals.length?`<div class="glist">${rows}</div>`:''}${empty}
+  ${!ui.gadd&&goals.length&&goals.length<4?'<button class="btn ghost left" style="margin-top:12px" data-a="goaladd">+ Add a weekly goal</button>':''}
+  ${!ui.gadd&&!goals.length?'<button class="btn ghost left" style="margin-top:8px" data-a="goaladd">+ Choose your own goal</button>':''}
+  ${add}
+  ${lastGoals.length?`<h2 class="sech">Last week</h2><p class="quiet" style="font-size:16px">${lastDone===lastGoals.length?'You reached every goal. Great week!':lastDone?`You reached ${lastDone} of ${lastGoals.length} goals. Nice work!`:`You reached 0 of ${lastGoals.length} goals. A new week, a fresh start.`}</p>`:''}
+  <p class="note" style="margin-top:26px">Goals repeat every week (Monday to Sunday). Your progress comes from rounds you finish.</p></div>`;
+}
 function vStats(){
   if(!S.rounds.length)return `<div class="scroll"><h1>Activity</h1>${emptyRounds()}</div>`;
   const all=[...S.rounds].sort((x,y)=>(y.date+String(y.start||0).padStart(15,'0')).localeCompare(x.date+String(x.start||0).padStart(15,'0')));
   const a=agg(all);
-  const g=S.goal,f=ui.form;
-  const goal=g?`${goalCard()}<div style="margin-top:12px"><button class="btn ghost mute" data-a="goaldel">Remove goal</button></div>`:
-  `<form data-submit="goal" novalidate class="flatform"><label class="s" for="gm" style="margin-top:0">I want to improve my…</label><select id="gm" name="gm"><option value="avgPutt"${f.gm!=='longPutt'?' selected':''}>Typical putt distance</option><option value="longPutt"${f.gm==='longPutt'?' selected':''}>Longest putt</option></select><label class="s" for="gt">Goal distance (ft)</label><input id="gt" name="gt" type="number" step="1" inputmode="numeric" placeholder="For example: 25" value="${esc(f.gt||'')}">${ui.err?`<div class="err" role="alert">${esc(ui.err)}</div>`:''}<div style="margin-top:14px"><button class="btn sm" type="submit">Set goal</button></div></form>`;
   return `<div class="scroll stats"><h1>Activity</h1><p class="sub" style="margin:0">Your game, overall</p>
   <h2 class="sech">Overall</h2><div class="bignums">${[[a.rounds,'','Rounds played'],[a.holes,'','Holes thrown'],[f1(a.avgScore),'','Throws per hole'],[a.avgDrive!=null?Math.round(a.avgDrive):'—','ft','Average first throw'],[a.long?Math.round(a.long):'—','ft','Farthest throw'],[a.avgPutt!=null?Math.round(a.avgPutt):'—','ft','Average putt']].map(([n,u,l])=>`<div class="bn"><div class="n">${n}${u?`<small>${u}</small>`:''}</div><div class="l">${l}</div></div>`).join('')}</div>
   <h2 class="sech">Rounds</h2>
   <div class="alist">${all.map(actRow).join('')}</div>
   ${workOn(a)}
-  <h2 class="sech">Putting goal</h2>${goal}
   <dl class="gloss" style="margin-top:28px"><dt>Par</dt><dd>The number of throws a good player is expected to need on a hole.</dd><dt>Putt</dt><dd>Your last short throw into the basket.</dd></dl></div>`;
 }
 function workOn(a){
@@ -690,6 +713,7 @@ function render(){
   else if(ui.screen==='bag')body=vBag();
   else if(ui.screen==='play')body=vPlay();
   else if(ui.screen==='stats')body=vStats();
+  else if(ui.screen==='goals')body=vGoals();
   else if(ui.screen==='profile')body=vProfile();
   else if(ui.screen==='settings'){body=vSettings();back='profile'}
   else if(ui.screen==='guides'){body=vGuides();back=ui.back}
@@ -703,7 +727,7 @@ function render(){
 }
 let toastTimer;
 function toast(m){ui.toast=m;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{ui.toast='';render()},2800)}
-function go(s){if(ui.result)settleResult();if(ui.fin){clearTimeout(finTimer);ui.fin=null}ui.sheet=null;ui.sheetClosing=false;ui.edit=null;ui.screen=s;ui.roundId=null;ui.err='';ui.confirm=null;ui.fresh=false;ui.form={};if(s==='play')ensureMap();render()}
+function go(s){ui.gadd=false;if(ui.result)settleResult();if(ui.fin){clearTimeout(finTimer);ui.fin=null}ui.sheet=null;ui.sheetClosing=false;ui.edit=null;ui.screen=s;ui.roundId=null;ui.err='';ui.confirm=null;ui.fresh=false;ui.form={};if(s==='play')ensureMap();render()}
 
 /* ---------- actions ---------- */
 const EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -734,7 +758,7 @@ async function act(a,v,el){
   case 'sample':loadSample();toast('Sample rounds loaded');render();break;
   case 'clear':ui.confirm='clear';render();break;
   case 'clearno':ui.confirm=null;render();break;
-  case 'clearyes':S.rounds=[];S.discs=[];S.goal=null;S.active=null;S.read=[];save();ui.confirm=null;toast('Your data was cleared');render();break;
+  case 'clearyes':S.rounds=[];S.discs=[];S.goals=[];S.active=null;S.read=[];save();ui.confirm=null;toast('Your data was cleared');render();break;
   case 'starter':S.discs=JSON.parse(JSON.stringify(SAMPLE_DISCS));save();render();break;
   case 'deldisc':S.discs=S.discs.filter(d=>d.id!==v);save();render();break;
   case 'adddisc':{
@@ -810,12 +834,18 @@ async function act(a,v,el){
   case 'pick':ui.sel=ui.sel.includes(v)?ui.sel.filter(x=>x!==v):[...ui.sel,v].slice(-2);render();break;
   case 'guides':ui.back=v;ui.screen='guides';ui.recGuide=el&&el.dataset.g||null;ui.openGuide=ui.recGuide;if(ui.openGuide&&!S.read.includes(ui.openGuide)){S.read.push(ui.openGuide);save()}render();break;
   case 'guide':ui.openGuide=ui.openGuide===v?null:v;if(ui.openGuide&&!S.read.includes(v)){S.read.push(v);save()}render();break;
-  case 'goal':{
-    const t=Number(f.gt),m=f.gm==='longPutt'?'longPutt':'avgPutt';
-    if(!f.gt||Number.isNaN(t)||t<1||t>300){ui.err='Enter a distance between 1 and 300 ft.';render();break}
-    const b=S.rounds.length?metricVal(agg(S.rounds),m):null;
-    S.goal={metric:m,target:t,baseline:b,created:today()};save();ui.form={};ui.err='';toast('Goal created. Track your progress here.');render();break}
-  case 'goaldel':S.goal=null;save();render();break;
+  case 'goaladd':ui.gadd=true;ui.gtype='rounds';ui.gtarget=GOAL_TYPES.rounds.presets[1];ui.form={};ui.err='';render();break;
+  case 'goalcancel':ui.gadd=false;ui.err='';ui.form={};render();break;
+  case 'gtype':ui.gtype=v;ui.gtarget=GOAL_TYPES[v].presets[1];ui.form={};ui.err='';render();break;
+  case 'gpreset':ui.gtarget=Number(v);ui.form={};ui.err='';render();break;
+  case 'goalsave':{
+    const T=GOAL_TYPES[ui.gtype||'rounds'],t=Math.round(Number(f.gt!==undefined&&f.gt!==''?f.gt:ui.gtarget));
+    if(!(t>=1&&t<=1000)){ui.err='Pick a number between 1 and 1000.';render();break}
+    S.goals=S.goals||[];
+    if(S.goals.some(g=>g.type===ui.gtype&&g.target===t)){ui.err='You already have that goal.';render();break}
+    S.goals.push({id:uid(),type:ui.gtype||'rounds',target:t,created:today()});save();ui.gadd=false;ui.form={};ui.err='';toast('Goal added for this week');render();break}
+  case 'goalstart':{const [ty,n]=v.split(':');S.goals=S.goals||[];if(!S.goals.some(g=>g.type===ty&&g.target===+n)){S.goals.push({id:uid(),type:ty,target:+n,created:today()});save();toast('Goal added for this week')}render();break}
+  case 'goaldel':S.goals=(S.goals||[]).filter(g=>g.id!==v);save();render();break;
   }
 }
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el)act(el.dataset.a,el.dataset.v,el)});

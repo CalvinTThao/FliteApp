@@ -350,3 +350,20 @@ nav.tabs{grid-template-columns:repeat(4,1fr)}
 .linkrow .btn,.wtip .btn{min-height:44px;font-size:15px;padding:8px 12px}
 .wtip .btn{min-height:48px;font-size:16px;padding:8px 18px}
 .srow .btn.sm{padding:8px 18px}
+
+/* goals */
+nav.tabs{grid-template-columns:repeat(5,1fr)}
+.wkleft{margin-top:6px;color:var(--cyan);font-weight:700}
+.glist{margin-top:14px}
+.grow{padding:18px 0;border-bottom:1px solid var(--line)}
+.gtop{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.gtitle{font-size:21px;font-weight:800}
+.gok{font-size:13px;font-weight:800;color:#7BE0A4;background:rgba(123,224,164,.16);border-radius:99px;padding:4px 12px;white-space:nowrap}
+.gnum{margin-top:6px;color:var(--muted)}.gnum b{color:#fff;font-size:28px;font-weight:900;margin-right:2px}
+.gbar{height:6px;background:var(--navy-3);border-radius:6px;margin-top:10px;overflow:hidden}
+.gbar i{display:block;height:100%;background:var(--cyan);border-radius:6px;transition:width .4s}
+.grow.done .gbar i{background:#7BE0A4}
+.gfoot{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.tchips{display:flex;gap:10px;flex-wrap:wrap}
+.tchip{padding:12px 20px;border-radius:99px;border:2px solid var(--line);background:none;color:#fff;font:inherit;font-weight:800;font-size:17px;cursor:pointer}
+.tchip.on{border-color:var(--cyan);background:var(--navy-4)}
