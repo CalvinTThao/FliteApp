@@ -10,6 +10,20 @@ const fmtDate=iso=>{const [y,m,d]=iso.split('-');return `${m}/${d}/${y}`};
 const shortDate=iso=>{const [,m,d]=iso.split('-');return `${m}/${d}`};
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const uid=()=>Math.random().toString(36).slice(2,10);
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const parWords=n=>n==null?'—':n===0?'Even with par':n>0?`${n} over par`:`${-n} under par`;
+const parShort=n=>n==null?'—':n===0?'Even':n>0?`${n} over`:`${-n} under`;
+function holeResult(sc,par){
+  const d=sc-par;
+  if(sc===1)return{word:'Hole in one!',sub:'Incredible throw!',tone:'ace'};
+  if(d<=-3)return{word:'Amazing!',sub:`${-d} under par`,tone:'under'};
+  if(d===-2)return{word:'Eagle!',sub:'2 under par',tone:'under'};
+  if(d===-1)return{word:'Birdie!',sub:'1 under par',tone:'under'};
+  if(d===0)return{word:'Par',sub:'Right on target',tone:'even'};
+  if(d===1)return{word:'Bogey',sub:'1 over par',tone:'over'};
+  if(d===2)return{word:'Double bogey',sub:'2 over par',tone:'over'};
+  return{word:'Hole done',sub:`${d} over par`,tone:'over'};
+}
 const miles=(a,b)=>{const t=x=>x*Math.PI/180,dl=t(b.lat-a.lat),dn=t(b.lon-a.lon),h=Math.sin(dl/2)**2+Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dn/2)**2;return 2*3958.8*Math.asin(Math.sqrt(h))};
 const TILE=256;
 const mx=(lon,z)=>(lon+180)/360*TILE*2**z;
@@ -44,7 +58,7 @@ let ui={screen:'home',auth:'welcome',form:{},err:'',statsTab:'overview',compare:
 
 /* ---------- metrics ---------- */
 const played=h=>h&&h.throws.length>0;
-const zero=()=>({holes:0,score:0,par:0,fh:0,ft:0,long:0,drvSum:0,drvN:0,pn:0,pSum:0,pLong:0,c1:0,c2:0,c3:0,aces:0});
+const zero=()=>({holes:0,score:0,par:0,long:0,drvSum:0,drvN:0,pn:0,pSum:0,pLong:0,c1:0,c2:0,c3:0,aces:0});
 /* Hole score = number of throws. The last throw on a hole is treated as the putt. */
 function sums(r){
   const o=zero();
@@ -52,7 +66,7 @@ function sums(r){
     if(!played(h))return;
     const n=h.throws.length;
     o.holes++;o.score+=n;o.par+=parOf(r.course,i);
-    h.throws.forEach((t,j)=>{o.long=Math.max(o.long,t.dist);if(j===0){o.drvSum+=t.dist;o.drvN++;if(t.fair!=null){o.ft++;if(t.fair)o.fh++}}});
+    h.throws.forEach((t,j)=>{o.long=Math.max(o.long,t.dist);if(j===0){o.drvSum+=t.dist;o.drvN++}});
     if(n>=2){const p=h.throws[n-1].dist;o.pn++;o.pSum+=p;o.pLong=Math.max(o.pLong,p);if(p<=33)o.c1++;else if(p<=66)o.c2++;else o.c3++}
     else o.aces++;
   });
@@ -60,7 +74,6 @@ function sums(r){
 }
 function derive(o){
   o.toPar=o.score-o.par;
-  o.fairPct=o.ft?o.fh/o.ft*100:null;
   o.avgDrive=o.drvN?o.drvSum/o.drvN:null;
   o.avgPutt=o.pn?o.pSum/o.pn:null;
   o.c1Pct=o.pn?o.c1/o.pn*100:null;
@@ -78,12 +91,12 @@ const byDateDesc=(a,b)=>b.date.localeCompare(a.date)||0;
 const byDateAsc=(a,b)=>a.date.localeCompare(b.date)||0;
 
 function insights(a){
-  if(!a.holes)return [{t:'Play a round to unlock insights',d:'Once you log a few holes, Flite will point out where you can gain the most strokes.',g:'rules'}];
+  if(!a.holes)return [{t:'Play a round to get tips',d:'Once you finish a few holes, Flite will show you what to practice.',g:'rules'}];
   const out=[];
-  if(a.fairPct!=null&&a.fairPct<60)out.push({t:'Focus on fairway driving accuracy',d:`${Math.round(a.fairPct)}% of your tee shots have landed on the fairway.`,g:'accuracy'});
-  if(a.avgPutt!=null&&a.avgPutt<20)out.push({t:'Build your putting range',d:`Your finishing putts average ${Math.round(a.avgPutt)} ft. Practice making putts from 20–33 ft (Circle 1).`,g:'putting'});
-  if(a.avgDrive!=null&&a.avgDrive<260)out.push({t:'Add distance off the tee',d:`Your average tee shot is ${Math.round(a.avgDrive)} ft.`,g:'backhand'});
-  if(!out.length)out.push({t:'Nice and consistent',d:'No big weak spot yet. Compare your last two rounds to find the small details.',g:'accuracy'});
+  if(a.avgDrive!=null&&a.avgDrive<260)out.push({t:'Add distance to your first throw',d:`Your first throws average ${Math.round(a.avgDrive)} ft. A smooth, relaxed throw often goes farther.`,g:'backhand'});
+  if(a.avgPutt!=null&&a.avgPutt<20)out.push({t:'Practice longer putts',d:`Your putts into the basket average ${Math.round(a.avgPutt)} ft. Try making putts from 20–33 ft.`,g:'putting'});
+  if(a.avgScore!=null&&a.avgScore>3.5)out.push({t:'Save throws near the basket',d:`You use about ${f1(a.avgScore)} throws per hole. Getting close to the basket quickly saves the most throws.`,g:'putting'});
+  if(!out.length)out.push({t:'Nice and steady',d:'Nothing stands out as a weak spot. Compare two of your rounds to spot small changes.',g:'compare'});
   return out.slice(0,2);
 }
 
@@ -99,7 +112,7 @@ function genRound(course,date,skill,seed,nHoles=18){
   for(let i=0;i<nHoles;i++){
     const len=holeLen(course,i),th=[];
     const tee=Math.round(len*Math.min(.97,.55+.3*skill+.15*rnd()));
-    th.push({disc:rnd()<.5?'Comet':'Falcon',dist:tee,fair:rnd()<.3+.5*skill});
+    th.push({disc:rnd()<.5?'Comet':'Falcon',dist:tee,fair:null});
     const rem=len-tee;
     if(rem>50)th.push({disc:'Drift',dist:Math.round(rem*(.75+.25*rnd())),fair:null});
     let misses=0;while(misses<2&&rnd()<.5-.4*skill)misses++;
@@ -131,7 +144,7 @@ const GUIDES=[
   '• Midranges: accurate approach and mid-distance throws.',
   '• Fairway drivers: a step up in speed with controlled distance.',
   '• Distance drivers: fastest and farthest. Best once your form is consistent.',
-  'Flight numbers show how a disc flies: speed, glide, turn and fade (for example 9 | 5 | −2 | 2). Beginners usually do well with lower-speed discs.']},
+  'Beginners usually do well with putters and mid-ranges. Add the discs you carry in the Bag tab.']},
  {id:'backhand',lvl:'Beginner',title:'The backhand throw',time:'4 min',body:[
   '• Grip: hold the rim with your thumb on top and fingers curled under the edge.',
   '• Stance: stand side-on to your target with your weight on your back foot.',
@@ -152,7 +165,7 @@ const GUIDES=[
   'Pick a target about 200–250 ft away with a clear fairway line.',
   '• Throw 10 drives with the same disc and count how many finish in the fairway.',
   '• Record the number, then repeat with a slower disc and compare.',
-  '• Retest every week. Flite tracks your fairway % so you can see the trend.']},
+  '• Retest every week and write down your number so you can see your progress.']},
  {id:'ladder',lvl:'Advanced',title:'Drill: putting ladder',time:'15 min',body:[
   'Stand at 10, 15, 20, 25 and 30 ft from the basket.',
   '• Throw 5 putts from each distance and count the makes.',
@@ -203,7 +216,7 @@ function vAuth(){
    <p class="link">New to Flite? <button data-a="auth" data-v="create">Create Account</button></p></div>`;
 }
 
-function recentItem(r){const m=rm(r);return `<button class="item" data-a="round" data-v="${r.id}"><div><div class="t">${fmtDate(r.date)} · ${esc(r.course)}</div><div class="d">${m.holes} holes · ${m.score} throws</div></div><span class="pill fill">${par$(m.toPar)}</span></button>`}
+function recentItem(r){const m=rm(r);return `<button class="item" data-a="round" data-v="${r.id}"><div><div class="t">${fmtDate(r.date)} · ${esc(r.course)}</div><div class="d">${plural(m.holes,'hole')} · ${plural(m.score,'throw')}</div></div><span class="pill fill">${parShort(m.toPar)}</span></button>`}
 
 function emptyRounds(){return `<div class="card"><h3>No rounds yet</h3><p class="sub" style="margin:0 0 12px">Start a round to see your stats here, or explore with sample rounds.</p><div class="stack"><button class="btn" data-a="go" data-v="play">Start New Round</button><button class="btn sec" data-a="sample">Load sample rounds</button></div></div>`}
 
@@ -241,21 +254,28 @@ function goalProgress(){
   return {cur,pct:p};
 }
 
+const DTYPES={
+  'Putter':{label:'Putter',desc:'Short, gentle throws near the basket',color:'#1DDDFD'},
+  'Midrange':{label:'Mid-range',desc:'Everyday throws with good control',color:'#8FA8FF'},
+  'Fairway Driver':{label:'Fairway driver',desc:'Longer throws with control',color:'#FF8FB1'},
+  'Distance Driver':{label:'Distance driver',desc:'Your farthest throws',color:'#FFD166'}
+};
+const discIcon=(c,size=44)=>`<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true" style="flex:none"><circle cx="24" cy="24" r="22" fill="${c}"/><circle cx="24" cy="24" r="14" fill="none" stroke="rgba(0,18,52,.35)" stroke-width="3"/><circle cx="24" cy="24" r="5" fill="rgba(0,18,52,.25)"/></svg>`;
 function vBag(){
   const a=S.rounds.flatMap(r=>r.holes.flatMap(h=>h.throws));
   const use=n=>{const t=a.filter(x=>x.disc===n);return {n:t.length,avg:t.length?avg(t.map(x=>x.dist)):null}};
-  const f=ui.form;
-  return `<div class="scroll"><h1>My Bag</h1><p class="sub">${S.discs.length} disc${S.discs.length===1?'':'s'} · pick one for each throw while you play</p>
-  ${S.discs.length?`<div class="list">${S.discs.map(d=>{const u=use(d.name);return `<div class="item"><div><div class="t">${esc(d.name)} <span class="pill">${esc(d.type)}</span></div><div class="d">Flight ${d.nums.join(' | ')}${u.n?` · ${u.n} throw${u.n===1?'':'s'} · avg ${Math.round(u.avg)} ft`:' · not thrown yet'}</div></div><button class="btn sm sec" style="min-height:40px" data-a="deldisc" data-v="${d.id}" aria-label="Remove ${esc(d.name)}">Remove</button></div>`}).join('')}</div>`
-  :`<div class="card"><h3>Your bag is empty</h3><p class="sub" style="margin:0 0 12px">Add the discs you carry, or start with a sample set.</p><button class="btn sec" data-a="starter">Add a starter set</button></div>`}
+  const f=ui.form,sel=f.dtype||'Putter';
+  const cards=S.discs.map(d=>{
+    const T=DTYPES[d.type]||DTYPES.Putter,u=use(d.name);
+    return `<div class="dcard">${discIcon(T.color)}<div style="flex:1;min-width:0"><div class="nm">${esc(d.name)}</div><div class="muted small">${T.label}</div><div class="small" style="margin-top:2px">${u.n?`Thrown ${plural(u.n,'time')} · about ${Math.round(u.avg)} ft on average`:'Not thrown yet'}</div></div><button class="btn ghost" style="width:auto;min-height:40px;font-size:14px;color:var(--muted)" data-a="deldisc" data-v="${d.id}" aria-label="Remove ${esc(d.name)}">Remove</button></div>`}).join('');
+  const tiles=Object.keys(DTYPES).map(k=>{const T=DTYPES[k];return `<button type="button" class="dtile" data-a="dtype" data-v="${k}" aria-pressed="${sel===k}">${discIcon(T.color,36)}<b>${T.label}</b><span class="dd">${T.desc}</span></button>`}).join('');
+  return `<div class="scroll"><h1>My Bag</h1><p class="sub">The discs you carry. Choose which one you’re throwing on the Play screen.</p>
+  ${S.discs.length?`<div class="list">${cards}</div>`:`<div class="card"><h3>Your bag is empty</h3><p class="sub" style="margin:0 0 12px">Add the discs you carry, or start with a sample set.</p><button class="btn sec" data-a="starter">Add a starter set</button></div>`}
   <h2>Add a disc</h2>
   <form class="card" data-submit="adddisc" novalidate>
-   <label class="s" for="dname" style="margin-top:0">Name</label><input id="dname" name="dname" placeholder="e.g. Comet" value="${esc(f.dname||'')}">
-   <label class="s" for="dtype">Type</label><select id="dtype" name="dtype">${['Putter','Midrange','Fairway Driver','Distance Driver'].map(t=>`<option${(f.dtype||'Putter')===t?' selected':''}>${t}</option>`).join('')}</select>
-   <label class="s">Flight numbers</label>
-   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
-    ${[['n1','Speed',f.n1||''],['n2','Glide',f.n2||''],['n3','Turn',f.n3||''],['n4','Fade',f.n4||'']].map(([k,l,v])=>`<div><input name="${k}" type="number" inputmode="decimal" step="1" aria-label="${l}" placeholder="${l}" value="${esc(v)}" style="padding:12px 8px;text-align:center"></div>`).join('')}
-   </div>
+   <label class="s" for="dname" style="margin-top:0">What do you call it?</label><input id="dname" name="dname" placeholder="For example: My blue putter" value="${esc(f.dname||'')}">
+   <label class="s">What kind of disc is it?</label>
+   <div class="dtiles">${tiles}</div>
    ${ui.err?`<div class="err" role="alert">${esc(ui.err)}</div>`:''}
    <div style="margin-top:16px"><button class="btn" type="submit">Add to bag</button></div>
   </form></div>`;
@@ -336,6 +356,39 @@ function layoutMap(){
 
 /* --- play --- */
 function activeTotals(){return rm(S.active)}
+const curDisc=()=>{const n=S.curDisc;return S.discs.some(d=>d.name===n)?n:(S.discs[0]?S.discs[0].name:'Unspecified')};
+let resTimer;
+function doFinish(){
+  const r=S.active;
+  if(!r||!r.holes.some(played)){toast('Throw at least once before finishing');return false}
+  const done={id:r.id,course:r.course,date:r.date,holes:r.holes};
+  S.rounds.push(done);S.active=null;save();
+  ui.t={phase:'idle'};ui.screen='round';ui.roundId=done.id;ui.fresh=true;ui.back='home';
+  return true;
+}
+function settleResult(){
+  clearTimeout(resTimer);
+  const r=ui.result;ui.result=null;
+  if(!r||!S.active)return;
+  if(r.last)doFinish();
+  else{S.active.cur++;ui.t={phase:'idle'};ui.err='';save()}
+}
+function resultOverlay(){
+  const r=ui.result;
+  const dots=r.tone==='under'||r.tone==='ace'?Array.from({length:14},(_,k)=>`<i style="--x:${(k-6.5)*20}px;--d:${(k%5)*.07}s;background:${['#1DDDFD','#FAFBFD','#FFD166'][k%3]}"></i>`).join(''):'';
+  return `<div class="result ${r.tone}" data-a="skipres" role="button" tabindex="0" aria-label="${esc(r.word)} Tap to continue">
+   <div class="rhole">Hole ${r.hole}</div>
+   <div class="rscene" aria-hidden="true">
+    <svg viewBox="0 0 200 170"><g stroke="#FAFBFD" fill="none" stroke-width="3" stroke-linecap="round"><line x1="100" y1="98" x2="100" y2="160"/><line x1="70" y1="160" x2="130" y2="160"/></g><g class="rchains"><ellipse cx="100" cy="44" rx="30" ry="7" fill="none" stroke="#FAFBFD" stroke-width="2.5"/><g stroke="#9FB0D6" stroke-width="2" stroke-dasharray="2 4"><line x1="72" y1="46" x2="80" y2="96"/><line x1="86" y1="51" x2="90" y2="98"/><line x1="114" y1="51" x2="110" y2="98"/><line x1="128" y1="46" x2="120" y2="96"/></g><ellipse cx="100" cy="98" rx="34" ry="9" fill="#0A1D47" stroke="#1DDDFD" stroke-width="3"/></g></svg>
+    <span class="rdisc"></span><span class="rconf">${dots}</span>
+   </div>
+   <div class="rword">${esc(r.word)}</div>
+   <div class="rsub">${esc(r.sub)}</div>
+   <div class="rmeta">${plural(r.throws,'throw')} · par ${r.par}</div>
+   <div class="rmeta">${esc(r.round)}</div>
+   <div class="rnext">${r.last?'Next: your scoreboard':'Next: Hole '+(r.hole+1)}</div>
+   <div class="rbar"><i></i></div></div>`;
+}
 function vPlay(){
   if(!S.active){
     const m=ui.map,sel=courseById(m.sel);
@@ -355,36 +408,37 @@ function vPlay(){
     <p class="note" style="text-align:center">Tap a pin to choose a course. Hole lengths are simulated in this prototype.</p></div>`;
   }
   const r=S.active,nH=r.holes.length,i=r.cur,h=r.holes[i],len=holeLen(r.course,i),par=parOf(r.course,i);
-  const cnt=h.throws.length,tot=activeTotals();
-  const remain=Math.max(0,len-h.throws.reduce((s,t)=>s+t.dist,0));
-  const strip=r.holes.map((x,k)=>`<button data-a="hole" data-v="${k}" ${k===i?'aria-current="true"':''} class="${played(x)?'done':''}" aria-label="Hole ${k+1}${played(x)?', score '+x.throws.length:''}"><span>${k+1}</span><b>${played(x)?x.throws.length:'–'}</b></button>`).join('');
-  const rows=h.throws.map((t,k)=>ui.edit===k?
-    `<form class="item" data-submit="tupdate" style="flex-wrap:wrap" novalidate><input name="edist" type="number" inputmode="numeric" aria-label="Distance in feet" value="${esc(ui.form.edist||'')}" style="width:96px;padding:10px"><select name="edisc" aria-label="Disc" style="flex:1;min-width:110px;padding:10px">${discOpts(ui.form.edisc)}</select><button class="btn sm" type="submit" style="min-height:42px">Save</button><button type="button" class="btn sm sec" style="min-height:42px" data-a="tdel" data-v="${k}">Delete</button></form>`:
-    `<div class="item" style="padding:8px 8px 8px 14px"><button data-a="tedit" data-v="${k}" style="text-align:left;flex:1;padding:4px 0" aria-label="Edit throw ${k+1}"><span class="t">${k+1}. ${t.dist} ft</span> <span class="d">${esc(t.disc)}${cnt>1&&k===cnt-1?' · putt':''} · edit</span></button>${k===0?`<button class="pill" data-a="faircycle" aria-label="Fairway landing, tap to change">Fairway: ${t.fair==null?'–':t.fair?'Yes':'No'}</button>`:''}</div>`).join('');
-  const last=cnt?`≈ ${remain} ft to the basket${remain<=40?' · putting range':''}`:`${len} ft to the basket`;
-  const lastHole=i===nH-1;
-  const nextLbl=cnt?(lastHole?'Holed Out · Finish Round':'Holed Out · Next Hole'):(lastHole?'Finish Round':'Skip to Next Hole');
-  return `<div class="scroll"><p class="sub" style="margin:2px 0 4px;text-align:center">${esc(r.course)} · Total ${tot.score} (${par$(tot.toPar)})</p>
-  <div class="holes" role="group" aria-label="Scorecard">${strip}</div>
-  <div style="display:flex;justify-content:space-between;align-items:flex-end;margin:4px 2px 8px"><div><div style="font-size:28px;font-weight:900">Hole ${i+1}</div><div class="muted">Par ${par} · ${len} ft</div></div><div style="text-align:right"><div class="muted small">Hole score</div><div class="big">${played(h)?cnt:'–'}</div></div></div>
+  const cnt=h.throws.length,tot=activeTotals(),lastHole=i===nH-1,t=ui.t;
+  const remain=Math.max(0,len-h.throws.reduce((s,x)=>s+x.dist,0));
+  const hint=cnt?`Throw ${cnt+1} · about ${remain} ft to the basket`:`Throw 1 · ${len} ft to the basket`;
+  const dn=curDisc(),dd=S.discs.find(d=>d.name===dn),dcol=(DTYPES[dd&&dd.type]||DTYPES.Putter).color;
+  const discPill=S.discs.length?(S.discs.length>1?`<button class="pill discpill" data-a="discnext" aria-label="Disc in use: ${esc(dn)}. Tap to switch.">${discIcon(dcol,18)} ${esc(dn)} <span aria-hidden="true">⟳</span></button>`:`<span class="pill discpill">${discIcon(dcol,18)} ${esc(dn)}</span>`):'';
+  const links=[];
+  if(t.phase!=='manual'){
+    if(cnt>0)links.push(`<button class="btn ghost" data-a="undo" data-v="${cnt-1}">Undo last throw</button>`);
+    links.push(`<button class="btn ghost" data-a="tmanual">Type distance</button>`);
+    if(cnt===0&&!lastHole)links.push(`<button class="btn ghost" data-a="next">Skip hole</button>`);
+  }
+  return `<div class="scroll"><p class="sub" style="margin:2px 0 0;text-align:center">${esc(r.course)} · ${tot.holes?`${plural(tot.score,'throw')} so far · ${parShort(tot.toPar)}`:'Round just started'}</p>
+  <div style="text-align:center;margin-top:8px"><div style="font-size:36px;font-weight:900;line-height:1.1">Hole ${i+1}</div><div class="muted">of ${nH} · Par ${par} · ${len} ft</div></div>
   ${throwPanel(h)}
-  <p class="hint" aria-live="polite">${last}</p>
-  ${rows?`<div class="list" style="margin:12px 0">${rows}</div>`:''}
-  <button class="btn sec" style="margin-top:10px" data-a="${lastHole?'finish':'next'}">${nextLbl}</button>
-  ${!lastHole?`<div style="text-align:center"><button class="btn ghost" data-a="finish">Finish round early</button></div>`:''}
+  <p class="hint" aria-live="polite">${hint}</p>
+  <div style="text-align:center">${discPill}</div>
+  ${cnt>0&&t.phase==='idle'?`<div style="margin-top:14px"><button class="btn sec" style="border-color:var(--cyan)" data-a="holeout">In the basket!</button></div>`:''}
+  <div class="linkrow">${links.join('')}</div>
+  <div style="text-align:center;margin-top:8px">${!lastHole?`<button class="btn ghost small" style="min-height:40px;font-size:14px" data-a="finish">Finish round early</button>`:''}</div>
   ${ui.confirm==='discard'?`<div class="card" style="margin-top:6px"><p style="margin:0 0 10px">Discard this round? Nothing will be saved.</p><div class="row2"><button class="btn sm sec" data-a="discardno">Keep playing</button><button class="btn sm" data-a="discardyes">Discard</button></div></div>`:`<div style="text-align:center"><button class="btn ghost small" style="min-height:36px;font-size:14px;color:var(--muted)" data-a="discard">Discard round</button></div>`}
   <p class="note" style="text-align:center">Your last throw on each hole counts as the putt. Prototype: distance measuring is simulated.</p>
   </div>`;
 }
-function discOpts(sel){sel=sel||ui.form.disc||S.discs[0]?.name||'Unspecified';const names=S.discs.map(d=>d.name);if(!names.includes('Unspecified'))names.push('Unspecified');if(!names.includes(sel))names.push(sel);return names.map(n=>`<option${n===sel?' selected':''}>${esc(n)}</option>`).join('')}
 function throwPanel(h){
   const t=ui.t,n=h.throws.length+1;
-  const manualLink='<div style="text-align:center"><button class="btn ghost" style="min-height:40px;font-size:15px" data-a="tmanual">Enter distance manually</button></div>';
-  if(t.phase==='measuring')return `<button class="giant" disabled role="status"><span class="spin" aria-hidden="true"></span>Measuring…</button>`;
-  if(t.phase==='flight')return `<button class="giant go" data-a="tland">Mark Landing<small>Walk to your disc, then tap</small></button>${manualLink}`;
-  if(t.phase==='failed')return `<button class="giant" data-a="tland">Try Again<small>Couldn't measure that one</small></button>${manualLink}`;
-  if(t.phase==='manual')return `<form class="card" data-submit="tsave" novalidate style="margin:6px 0 0"><label class="s" for="dist" style="margin:0 0 6px">Distance of throw ${n} (ft)</label><div style="display:flex;gap:10px"><input id="dist" name="dist" type="number" inputmode="numeric" min="1" max="1000" value="${esc(ui.form.dist||'')}" autofocus style="flex:1"><button class="btn sm" type="submit">Save</button><button type="button" class="btn sm sec" data-a="tcancel">Cancel</button></div>${ui.err?`<div class="err" role="alert">${esc(ui.err)}</div>`:''}</form>`;
-  return `<button class="giant" data-a="tstart">Start Throw<small>Throw ${n}</small></button>${manualLink}`;
+  const disc=(a,b,cls,attr)=>`<button class="disc ${cls}" ${attr} aria-label="${a} ${b}"><span>${a}</span><span>${b}</span></button>`;
+  if(t.phase==='measuring')return `<button class="disc" disabled role="status" aria-label="Measuring distance"><span class="spin" aria-hidden="true"></span></button>`;
+  if(t.phase==='flight')return disc('Mark','Landing','go','data-a="tland"');
+  if(t.phase==='failed')return disc('Try','Again','','data-a="tland"');
+  if(t.phase==='manual')return `<form class="card" data-submit="tsave" novalidate style="margin:14px 0 0"><label class="s" for="dist" style="margin:0 0 6px">How far was throw ${n}? (ft)</label><div style="display:flex;gap:10px"><input id="dist" name="dist" type="number" inputmode="numeric" min="1" max="1000" value="${esc(ui.form.dist||'')}" autofocus style="flex:1"><button class="btn sm" type="submit">Save</button><button type="button" class="btn sm sec" data-a="tcancel">Cancel</button></div>${ui.err?`<div class="err" role="alert">${esc(ui.err)}</div>`:''}</form>`;
+  return disc('Start','Throw','','data-a="tstart"');
 }
 
 /* Scoreboard first, statistics below */
@@ -392,71 +446,63 @@ function roundDetail(r){
   const m=rm(r);
   const rows=r.holes.map((h,i)=>{
     if(!played(h))return '';
-    const sc=h.throws.length,p=parOf(r.course,i),d=sc-p;
+    const sc=h.throws.length,p=parOf(r.course,i),d=sc-p,res=holeResult(sc,p);
     const cls=sc===1?'ace':d<=-1?'under':d===0?'even':d===1?'over':'over2';
-    return `<tr><td>${i+1}</td><td class="n">${p}</td><td class="n"><span class="sc ${cls}">${sc}</span></td><td class="n">${par$(d)}</td></tr>`;
+    return `<tr><td>${i+1}</td><td class="n">${p}</td><td class="n"><span class="sc ${cls}">${sc}</span></td><td>${esc(res.word.replace('!',''))}</td></tr>`;
   }).join('');
-  return `<div class="scroll"><h1>${ui.fresh?'Round complete':'Round details'}</h1><p class="sub">${fmtDate(r.date)} · ${esc(r.course)}</p>
+  return `<div class="scroll"><h1>${ui.fresh?'Round complete':'Round details'}</h1><p class="sub">${fmtDate(r.date)} · ${esc(r.course)} · ${plural(m.holes,'hole')}</p>
   <div class="card" style="padding:10px 14px 6px"><h3 style="margin-bottom:2px">Scoreboard</h3>
-   <table><thead><tr><th>Hole</th><th class="n">Par</th><th class="n">Score</th><th class="n">+/−</th></tr></thead>
-   <tbody>${rows}<tr class="tot"><td>Total</td><td class="n">${m.par}</td><td class="n">${m.score}</td><td class="n">${par$(m.toPar)}</td></tr></tbody></table>
-   <p class="note" style="margin-top:6px">Filled circle = under par · gold = hole in one.</p></div>
+   <table><thead><tr><th>Hole</th><th class="n">Par</th><th class="n">Throws</th><th>Result</th></tr></thead>
+   <tbody>${rows}<tr class="tot"><td>Total</td><td class="n">${m.par}</td><td class="n">${m.score}</td><td>${parWords(m.toPar)}</td></tr></tbody></table>
+   <p class="note" style="margin-top:6px">Par is the number of throws a good player is expected to need. Fewer throws is better.</p></div>
   <h2 style="margin-top:6px">Round statistics</h2>
   <div class="tiles">
-   <div class="tile"><div class="k">Holes played</div><div class="v">${m.holes}</div></div>
-   <div class="tile"><div class="k">Fairway accuracy</div><div class="v">${pct(m.fairPct)}</div></div>
-   <div class="tile"><div class="k">Avg tee shot</div><div class="v">${m.avgDrive==null?'—':Math.round(m.avgDrive)} <small>ft</small></div></div>
-   <div class="tile"><div class="k">Longest throw</div><div class="v">${m.long||'—'} <small>${m.long?'ft':''}</small></div></div>
-   <div class="tile"><div class="k">Avg putt</div><div class="v">${m.avgPutt==null?'—':Math.round(m.avgPutt)} <small>${m.avgPutt==null?'':'ft'}</small></div></div>
-   <div class="tile"><div class="k">Longest putt</div><div class="v">${m.pLong||'—'} <small>${m.pLong?'ft':''}</small></div></div>
+   ${tileH('Average first throw',ftv(m.avgDrive),'How far your first throw goes')}
+   ${tileH('Farthest throw',ftv(m.long),'Your longest throw this round')}
+   ${tileH('Average putt',ftv(m.avgPutt),'Your last throw on each hole')}
+   ${tileH('Longest putt',ftv(m.pLong),'Your farthest putt')}
   </div>
   ${ui.fresh?`<div class="row2"><button class="btn sm sec" data-a="go" data-v="home">Home</button><button class="btn sm" data-a="go" data-v="stats">View Stats</button></div>`:''}</div>`;
 }
 
 /* --- stats --- */
-function chart(rs){
-  if(!rs.length)return '';
-  const W=320,H=160,p={l:30,r:14,t:16,b:26};
-  const vals=rs.map(r=>rm(r).toPar);
-  const mn=Math.min(0,...vals)-1,mx=Math.max(0,...vals)+1;
-  const x=i=>p.l+(rs.length===1?(W-p.l-p.r)/2:i*(W-p.l-p.r)/(rs.length-1));
-  const y=v=>p.t+(v-mn)/(mx-mn)*(H-p.t-p.b);
-  const pts=vals.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Score versus par for your last ${rs.length} rounds. ${vals.map((v,i)=>shortDate(rs[i].date)+': '+par$(v)).join(', ')}">
-   <line x1="${p.l}" x2="${W-p.r}" y1="${y(0)}" y2="${y(0)}" stroke="#4B63A3" stroke-dasharray="4 4"/><text x="4" y="${y(0)+3}">Par</text>
-   ${rs.length>1?`<polyline points="${pts}" fill="none" stroke="#1DDDFD" stroke-width="2.5" stroke-linejoin="round"/>`:''}
-   ${vals.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="#1DDDFD"/><text x="${x(i)}" y="${y(v)-9}" text-anchor="middle" style="fill:#FAFBFD;font-weight:700">${par$(v)}</text><text x="${x(i)}" y="${H-8}" text-anchor="middle">${shortDate(rs[i].date)}</text>`).join('')}
-  </svg>`;
+const ftv=n=>n?`${Math.round(n)} <small>ft</small>`:'—';
+const tileH=(k,v,h)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div>${h?`<div class="h">${h}</div>`:''}</div>`;
+function barsChart(rs){
+  const vals=rs.map(r=>rm(r).score),max=Math.max(...vals,1);
+  return `<div role="list" aria-label="Throws per round">${rs.map((r,i)=>`<div class="brow${i===rs.length-1?' now':''}" role="listitem"><div class="bl">${shortDate(r.date)}</div><div class="bt"><i style="width:${Math.max(4,vals[i]/max*100)}%"></i></div><div class="bv">${vals[i]}</div></div>`).join('')}</div>`;
 }
-
 function vStats(){
-  const tabs=[['overview','Overview'],['history','History'],['putting','Putting']];
-  const seg=`<div class="seg" role="tablist" aria-label="Progress">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${ui.statsTab===k}" data-a="statstab" data-v="${k}">${l}</button>`).join('')}</div>`;
+  const tabs=[['overview','Summary'],['history','My rounds'],['putting','Putting']];
+  const seg=`<div class="seg" role="tablist" aria-label="Stats sections">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${ui.statsTab===k}" data-a="statstab" data-v="${k}">${l}</button>`).join('')}</div>`;
   let body='';
   if(!S.rounds.length)body=emptyRounds();
   else if(ui.statsTab==='overview')body=statsOverview();
   else if(ui.statsTab==='history')body=statsHistory();
   else body=statsPutting();
-  return `<div class="scroll"><h1>My Statistics</h1><p class="sub" style="margin-bottom:0">Track your improvement over time</p>${seg}${body}</div>`;
+  return `<div class="scroll"><h1>My Stats</h1><p class="sub" style="margin-bottom:0">See how your game is improving</p>${seg}${body}</div>`;
 }
 function statsOverview(){
-  const a=agg(S.rounds);
-  const withHoles=S.rounds.filter(r=>rm(r).holes>=9);
-  const best=withHoles.length?withHoles.map(r=>({r,m:rm(r)})).sort((x,y)=>x.m.toPar-y.m.toPar)[0]:null;
-  const recent=[...S.rounds].sort(byDateAsc).slice(-8);
-  return `<h3 style="margin-top:6px">Overall Performance</h3>
+  const a=agg(S.rounds),asc=[...S.rounds].sort(byDateAsc),latest=asc[asc.length-1],prev=asc[asc.length-2];
+  const lm=rm(latest),pm=prev?rm(prev):null;
+  let msg='Play a few more rounds and Flite will show how you are improving.';
+  if(pm&&lm.holes===pm.holes){const d=lm.score-pm.score;msg=d<0?`That is ${plural(-d,'throw')} fewer than the round before. Nice work!`:d>0?`That is ${plural(d,'throw')} more than the round before. Keep practicing!`:'Exactly the same as the round before. Nice and steady!'}
+  const best=S.rounds.filter(r=>rm(r).holes>=9).map(r=>({r,m:rm(r)})).sort((x,y)=>x.m.toPar-y.m.toPar)[0];
+  return `<div class="card accent"><div class="small" style="font-weight:700">Your latest round</div><div class="big" style="margin:4px 0">${lm.score} <span style="font-size:22px">throws</span></div><div style="font-weight:700">${parWords(lm.toPar)} · ${esc(latest.course)}</div><p style="margin:8px 0 0">${msg}</p></div>
+  <h2 style="margin-top:6px">Your numbers</h2>
   <div class="tiles">
-   <div class="tile"><div class="k">Rounds</div><div class="v">${a.rounds}</div></div>
-   <div class="tile"><div class="k">Holes played</div><div class="v">${a.holes}</div></div>
-   <div class="tile"><div class="k">Fairway accuracy</div><div class="v">${pct(a.fairPct)}</div></div>
-   <div class="tile"><div class="k">Average score / hole</div><div class="v">${f1(a.avgScore)}</div></div>
-   <div class="tile"><div class="k">Best round</div><div class="v">${best?par$(best.m.toPar):'—'} <small>${best?best.m.score:''}</small></div></div>
-   <div class="tile"><div class="k">Longest throw</div><div class="v">${a.long||'—'} <small>${a.long?'ft':''}</small></div></div>
+   ${tileH('Rounds played',a.rounds,'')}
+   ${tileH('Holes played',a.holes,'')}
+   ${tileH('Throws per hole',f1(a.avgScore),'Fewer is better')}
+   ${tileH('Best round',best?`${best.m.score} <small>throws</small>`:'—',best?parWords(best.m.toPar):'')}
+   ${tileH('Farthest throw',ftv(a.long),'')}
+   ${tileH('Average first throw',ftv(a.avgDrive),'How far your first throw goes')}
   </div>
-  <div class="card"><h3>Performance Over Time</h3><p class="sub small" style="margin-bottom:6px">Score vs par per round. A rising line means fewer strokes over par.</p>${chart(recent)}</div>
-  <h2 style="margin-top:6px">Areas to improve</h2>
-  ${insights(a).map(x=>`<div class="card accent"><h3>${esc(x.t)}</h3><p style="margin:0 0 12px">${esc(x.d)}</p><button class="btn sm" style="background:var(--navy);color:var(--white)" data-a="guides" data-v="stats" data-g="${x.g}">View guide</button></div>`).join('')}
-  <button class="btn sec" data-a="guides" data-v="stats">View all guides</button>`;
+  <div class="card"><h3>Throws in your last rounds</h3><p class="sub small" style="margin-bottom:8px">A shorter bar means fewer throws, which is better.</p>${barsChart(asc.slice(-6))}</div>
+  <h2 style="margin-top:6px">What to work on</h2>
+  ${insights(a).map(x=>`<div class="card tip"><h3>${esc(x.t)}</h3><p style="margin:0 0 12px;color:#DCE5FA">${esc(x.d)}</p><button class="btn sm" data-a="guides" data-v="stats" data-g="${x.g}">Show me how</button></div>`).join('')}
+  <div class="card"><h3>New to the words?</h3>
+   <dl class="gloss"><dt>Par</dt><dd>The number of throws a good player is expected to need on a hole.</dd><dt>Birdie</dt><dd>One throw fewer than par.</dd><dt>Bogey</dt><dd>One throw more than par.</dd><dt>Putt</dt><dd>Your last short throw into the basket.</dd></dl></div>`;
 }
 function statsHistory(){
   const rs=[...S.rounds].sort(byDateDesc);
@@ -464,33 +510,34 @@ function statsHistory(){
   let cmp='';
   if(ui.compare&&picked.length===2){
     const [A,B]=picked,a=rm(A),b=rm(B);
-    const rows=[['Score vs par',m=>m.toPar,par$,true],['Holes played',m=>m.holes,f0,null],['Fairway accuracy',m=>m.fairPct,pct,false],['Avg tee shot',m=>m.avgDrive,ft,false],['Longest throw',m=>m.long||null,ft,false],['Avg putt',m=>m.avgPutt,ft,false],['Longest putt',m=>m.pLong||null,ft,false]];
-    cmp=`<div class="card" style="padding:8px 12px"><table><thead><tr><th>Metric</th><th class="n">${shortDate(A.date)}</th><th class="n">${shortDate(B.date)}</th></tr></thead><tbody>${rows.map(([l,fn,fm,low])=>{const x=fn(a),y=fn(b);let cx='',cy='';if(low!==null&&x!=null&&y!=null&&x!==y){const bw=low?y<x:y>x;if(bw)cy='win';else cx='win'}return `<tr><td>${l}</td><td class="n ${cx}">${fm(x)}</td><td class="n ${cy}">${fm(y)}</td></tr>`}).join('')}</tbody></table><p class="note">Highlighted values are the better result. Compare rounds from similar courses for the fairest read.</p></div>`;
+    const rows=[['Total throws',m=>m.score,x=>String(x),true],['Holes played',m=>m.holes,x=>String(x),null],['Average first throw',m=>m.avgDrive,ft,false],['Farthest throw',m=>m.long||null,ft,false],['Average putt',m=>m.avgPutt,ft,false],['Longest putt',m=>m.pLong||null,ft,false]];
+    cmp=`<div class="card" style="padding:8px 12px"><table><thead><tr><th>&nbsp;</th><th class="n">${shortDate(A.date)}</th><th class="n">${shortDate(B.date)}</th></tr></thead><tbody>${rows.map(([l,fn,fm,low])=>{const x=fn(a),y=fn(b);let cx='',cy='',mx_='',my_='';if(low!==null&&x!=null&&y!=null&&x!==y){const bw=low?y<x:y>x;if(bw){cy='win';my_='✓ '}else{cx='win';mx_='✓ '}}return `<tr><td>${l}</td><td class="n ${cx}">${mx_}${fm(x)}</td><td class="n ${cy}">${my_}${fm(y)}</td></tr>`}).join('')}</tbody></table><p class="note">A ✓ marks the better round for that row. Fewer throws is better; longer distances are better.</p></div>`;
   }
-  return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h3 style="margin:0">Round History</h3><button class="btn sm ${ui.compare?'':'sec'}" style="min-height:40px" data-a="comparetoggle" aria-pressed="${ui.compare}">Compare rounds</button></div>
-  ${ui.compare?`<p class="sub small">Select two rounds to compare${ui.sel.length?` (${Math.min(ui.sel.length,2)} of 2 selected)`:''}.</p>`:''}
+  return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px"><h3 style="margin:0">My rounds</h3><button class="btn sm ${ui.compare?'':'sec'}" style="min-height:40px" data-a="comparetoggle" aria-pressed="${ui.compare}">Compare two rounds</button></div>
+  ${ui.compare?`<p class="sub small">Tap two rounds to compare them${ui.sel.length?` (${Math.min(ui.sel.length,2)} of 2 picked)`:''}.</p>`:''}
   ${cmp}
-  <div class="list">${rs.map(r=>{const m=rm(r),on=ui.sel.includes(r.id);return `<button class="item${on?' sel':''}" data-a="${ui.compare?'pick':'round'}" data-v="${r.id}" ${ui.compare?`aria-pressed="${on}"`:''}><div><div class="t">${fmtDate(r.date)} · ${esc(r.course)}</div><div class="d">${m.holes} holes · ${m.score} throws · ${pct(m.fairPct)} fairway</div></div><span class="pill fill">${par$(m.toPar)}</span></button>`}).join('')}</div>`;
+  <div class="list">${rs.map(r=>{const m=rm(r),on=ui.sel.includes(r.id);return `<button class="item${on?' sel':''}" data-a="${ui.compare?'pick':'round'}" data-v="${r.id}" ${ui.compare?`aria-pressed="${on}"`:''}><div><div class="t">${fmtDate(r.date)} · ${esc(r.course)}</div><div class="d">${plural(m.holes,'hole')} · ${plural(m.score,'throw')}</div></div><span class="pill fill">${parShort(m.toPar)}</span></button>`}).join('')}</div>`;
 }
 function statsPutting(){
   const a=agg(S.rounds),n=a.pn||1;
-  const seg=[[a.c1,'Within 33 ft','#1DDDFD'],[a.c2,'33–66 ft','#7FE9FB'],[a.c3,'Over 66 ft','#FFD166']];
+  const seg=[[a.c1,'Close (under 33 ft)','#1DDDFD'],[a.c2,'Medium (33–66 ft)','#7FE9FB'],[a.c3,'Long (over 66 ft)','#FFD166']];
   const g=S.goal,f=ui.form;
-  const bars=a.pn?`<div class="dist" role="img" aria-label="${a.c1} putts within 33 feet, ${a.c2} from 33 to 66 feet, ${a.c3} from over 66 feet">${seg.map(([c,l,col])=>c?`<span style="flex:${c};background:${col}">${Math.round(c/n*100)}%</span>`:'').join('')}</div><div class="small muted" style="display:flex;gap:14px;flex-wrap:wrap">${seg.map(([c,l,col])=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${col};margin-right:5px"></i>${l} · ${c}</span>`).join('')}</div>`:'<p class="sub">No putts logged yet.</p>';
+  const bars=a.pn?`<div class="dist" role="img" aria-label="${a.c1} close putts, ${a.c2} medium putts, ${a.c3} long putts">${seg.map(([c,l,col])=>c?`<span style="flex:${c};background:${col}">${Math.round(c/n*100)}%</span>`:'').join('')}</div><div class="small muted" style="display:flex;gap:14px;flex-wrap:wrap">${seg.map(([c,l,col])=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${col};margin-right:5px"></i>${l}: ${c}</span>`).join('')}</div>`:'<p class="sub">No putts yet.</p>';
   const goalBlock=g?`${goalCard()}<button class="btn sec" data-a="goaldel">Remove goal</button>`:
-  `<form class="card" data-submit="goal" novalidate><h3>Set a putting goal?</h3><p class="sub small">Pick a target distance. Flite compares it with your last three rounds.</p>
-   <label class="s" for="gm" style="margin-top:0">Goal type</label><select id="gm" name="gm"><option value="avgPutt"${f.gm!=='longPutt'?' selected':''}>Average putt distance</option><option value="longPutt"${f.gm==='longPutt'?' selected':''}>Longest putt</option></select>
-   <label class="s" for="gt">Target (ft)</label><input id="gt" name="gt" type="number" step="1" inputmode="numeric" placeholder="e.g. 25" value="${esc(f.gt||'')}">
+  `<form class="card" data-submit="goal" novalidate><h3>Want a putting goal?</h3><p class="sub small">Pick a distance to aim for. Flite checks it against your last three rounds.</p>
+   <label class="s" for="gm" style="margin-top:0">I want to improve my…</label><select id="gm" name="gm"><option value="avgPutt"${f.gm!=='longPutt'?' selected':''}>Typical putt distance</option><option value="longPutt"${f.gm==='longPutt'?' selected':''}>Longest putt</option></select>
+   <label class="s" for="gt">Goal distance (ft)</label><input id="gt" name="gt" type="number" step="1" inputmode="numeric" placeholder="For example: 25" value="${esc(f.gt||'')}">
    ${ui.err?`<div class="err" role="alert">${esc(ui.err)}</div>`:''}
-   <div class="row2" style="margin-top:14px"><button class="btn sm" type="submit">Create goal</button><button type="button" class="btn sm sec" data-a="statstab" data-v="history">No, view history</button></div></form>`;
-  return `<h3 style="margin-top:6px">Putting Stats</h3>
+   <div class="row2" style="margin-top:14px"><button class="btn sm" type="submit">Set goal</button><button type="button" class="btn sm sec" data-a="statstab" data-v="history">No thanks</button></div></form>`;
+  return `<h3 style="margin-top:6px">Putting</h3>
+  <p class="sub small">A putt is your last throw on a hole, the one that goes into the basket.</p>
   <div class="tiles">
-   <div class="tile"><div class="k">Avg putt distance</div><div class="v">${a.avgPutt==null?'—':Math.round(a.avgPutt)} <small>${a.avgPutt==null?'':'ft'}</small></div></div>
-   <div class="tile"><div class="k">Longest putt</div><div class="v">${a.pLong||'—'} <small>${a.pLong?'ft':''}</small></div></div>
-   <div class="tile"><div class="k">Putts logged</div><div class="v">${a.pn}</div></div>
-   <div class="tile"><div class="k">Within 33 ft</div><div class="v">${pct(a.c1Pct)}</div></div>
+   ${tileH('Typical putt',ftv(a.avgPutt),'Average distance')}
+   ${tileH('Longest putt',ftv(a.pLong),'')}
+   ${tileH('Putts made',a.pn,'')}
+   ${tileH('Close putts',pct(a.c1Pct),'Putts from under 33 ft')}
   </div>
-  <div class="card"><h3>Putt distances</h3>${bars}<p class="note">Flite treats the last throw on each hole as your putt. Holes finished in one throw (aces) aren't counted as putts.</p></div>
+  <div class="card"><h3>How far were your putts?</h3>${bars}</div>
   <h2 style="margin-top:6px">Goal</h2>${goalBlock}`;
 }
 
@@ -536,14 +583,14 @@ function render(){
   else if(ui.screen==='guides'){body=vGuides();back=ui.back}
   else if(ui.screen==='round'){const r=S.rounds.find(x=>x.id===ui.roundId);body=r?roundDetail(r):vHome();back=ui.fresh?null:ui.back}
   const navActive=['guides','round'].includes(ui.screen)?ui.back:ui.screen;
-  app.innerHTML=`<div class="top">${back?`<button class="back" data-a="${authed?'go':'auth'}" data-v="${back}" aria-label="Back">‹ Back</button>`:''}${logo(40)}</div>${body}${authed?`<nav class="tabs" aria-label="Main">${NAV.map(([k,l])=>`<button data-a="go" data-v="${k}" ${navActive===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${l}</button>`).join('')}</nav>`:''}${ui.toast?`<div class="toast" role="status">${esc(ui.toast)}</div>`:''}`;
+  app.innerHTML=`<div class="top">${back?`<button class="back" data-a="${authed?'go':'auth'}" data-v="${back}" aria-label="Back">‹ Back</button>`:''}${logo(40)}</div>${body}${authed?`<nav class="tabs" aria-label="Main">${NAV.map(([k,l])=>`<button data-a="go" data-v="${k}" ${navActive===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${l}</button>`).join('')}</nav>`:''}${ui.toast?`<div class="toast" role="status">${esc(ui.toast)}</div>`:''}${ui.result&&ui.screen==='play'?resultOverlay():''}`;
   const n=app.querySelector('.scroll');if(n)n.scrollTop=keep;
   layoutMap();
   lastKey=key;
 }
 let toastTimer;
 function toast(m){ui.toast=m;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{ui.toast='';render()},2800)}
-function go(s){ui.edit=null;ui.screen=s;ui.roundId=null;ui.err='';ui.confirm=null;ui.fresh=false;ui.form={};if(s==='play')ensureMap();render()}
+function go(s){if(ui.result)settleResult();ui.edit=null;ui.screen=s;ui.roundId=null;ui.err='';ui.confirm=null;ui.fresh=false;ui.form={};if(s==='play')ensureMap();render()}
 
 /* ---------- actions ---------- */
 const EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -576,10 +623,8 @@ async function act(a,v,el){
   case 'deldisc':S.discs=S.discs.filter(d=>d.id!==v);save();render();break;
   case 'adddisc':{
     const name=(f.dname||'').trim();
-    if(!name){ui.err='Give your disc a name.';render();break}
-    const nums=[f.n1,f.n2,f.n3,f.n4].map(x=>x===undefined||x===''?0:Number(x));
-    if(nums.some(Number.isNaN)){ui.err='Flight numbers must be numbers.';render();break}
-    S.discs.push({id:uid(),name,type:f.dtype||'Putter',nums});save();ui.form={};ui.err='';toast(name+' added to your bag');render();break}
+    if(!name){ui.err='Type a name for your disc.';render();break}
+    S.discs.push({id:uid(),name,type:f.dtype||'Putter',nums:[]});save();ui.form={};ui.err='';toast(name+' added to your bag');render();break}
   case 'startround':{
     const c=courseById(ui.map.sel);if(!c)break;
     S.active={id:uid(),course:c.name,date:today(),cur:0,holes:Array.from({length:c.holes||18},()=>({throws:[]}))};
@@ -598,35 +643,31 @@ async function act(a,v,el){
       const r=S.active,h=r.holes[r.cur];
       const rem=Math.max(15,holeLen(r.course,r.cur)-h.throws.reduce((s,t)=>s+t.dist,0));
       const d=Math.round(Math.max(15,Math.min(420,rem*(.5+Math.random()*.45))));
-      h.throws.push({disc:ui.form.disc||S.discs[0]?.name||'Unspecified',dist:d,fair:null});
+      h.throws.push({disc:curDisc(),dist:d,fair:null});
       ui.t={phase:'idle'};save();render();
     },900);break}
   case 'tsave':{
     const d=Math.round(Number(f.dist));
     if(!f.dist||!(d>=1&&d<=1000)){ui.err='Enter a distance between 1 and 1000 ft.';render();break}
     const h=S.active.holes[S.active.cur];
-    h.throws.push({disc:f.disc||S.discs[0]?.name||'Unspecified',dist:d,fair:null});
+    h.throws.push({disc:curDisc(),dist:d,fair:null});
     f.dist='';ui.t={phase:'idle'};ui.err='';save();render();break}
-  case 'tedit':{const t=S.active.holes[S.active.cur].throws[Number(v)];ui.edit=Number(v);f.edist=String(t.dist);f.edisc=t.disc;render();break}
-  case 'tupdate':{
-    const h=S.active.holes[S.active.cur],t=h.throws[ui.edit],d=Math.round(Number(f.edist));
-    if(t&&d>=1&&d<=1000){t.dist=d;t.disc=f.edisc||t.disc;f.disc=t.disc;save()}else{toast('Enter a distance between 1 and 1000 ft')}
-    ui.edit=null;render();break}
-  case 'tdel':S.active.holes[S.active.cur].throws.splice(Number(v),1);ui.edit=null;save();render();break;
-  case 'faircycle':{const t=S.active.holes[S.active.cur].throws[0];if(t){t.fair=t.fair==null?true:t.fair===true?false:null;save();render()}break}
   case 'undo':S.active.holes[S.active.cur].throws.splice(Number(v),1);save();render();break;
   case 'hole':S.active.cur=Number(v);ui.edit=null;ui.t={phase:'idle'};ui.err='';save();render();break;
   case 'prev':if(S.active.cur>0){S.active.cur--;ui.edit=null;ui.t={phase:'idle'};ui.err='';save();render()}break;
   case 'next':if(S.active.cur<S.active.holes.length-1){S.active.cur++;ui.edit=null;ui.t={phase:'idle'};ui.err='';save();render()}break;
   case 'discard':ui.confirm='discard';render();break;
   case 'discardno':ui.confirm=null;render();break;
-  case 'discardyes':S.active=null;ui.confirm=null;ui.t={phase:'idle'};save();ensureMap();render();break;
-  case 'finish':{
-    const r=S.active;
-    if(!r.holes.some(played)){toast('Log at least one hole before finishing');render();break}
-    const done={id:r.id,course:r.course,date:r.date,holes:r.holes};
-    S.rounds.push(done);S.active=null;save();
-    ui.t={phase:'idle'};ui.screen='round';ui.roundId=done.id;ui.fresh=true;ui.back='home';render();break}
+  case 'discardyes':clearTimeout(resTimer);ui.result=null;S.active=null;ui.confirm=null;ui.t={phase:'idle'};save();ensureMap();render();break;
+  case 'finish':{if(doFinish())render();else render();break}
+  case 'holeout':{
+    const r=S.active,h=r.holes[r.cur];if(!h.throws.length)break;
+    const sc=h.throws.length,par=parOf(r.course,r.cur),res=holeResult(sc,par),tot=activeTotals();
+    ui.result={hole:r.cur+1,throws:sc,par,last:r.cur===r.holes.length-1,word:res.word,sub:res.sub,tone:res.tone,round:`Round so far: ${plural(tot.score,'throw')} · ${parWords(tot.toPar)}`};
+    clearTimeout(resTimer);resTimer=setTimeout(()=>{settleResult();render()},2600);render();break}
+  case 'skipres':settleResult();render();break;
+  case 'discnext':{const names=S.discs.map(d=>d.name);if(names.length>1){S.curDisc=names[(names.indexOf(curDisc())+1)%names.length];save();render()}break}
+  case 'dtype':ui.form.dtype=v;render();break;
   case 'round':ui.back=ui.screen;ui.screen='round';ui.roundId=v;ui.fresh=false;render();break;
   case 'statstab':ui.statsTab=v;ui.err='';ui.form={};render();break;
   case 'comparetoggle':ui.compare=!ui.compare;ui.sel=[];render();break;

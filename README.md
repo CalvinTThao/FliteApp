@@ -47,13 +47,12 @@ app.js       App state, screens, and logic
 - **Home:** start or resume a round, see recent activity and putting-goal progress.
 - **Play:** choose a course on a map, then track the round.
   - **Course map:** pins show nearby disc golf courses. Tap a pin (or a course chip) to choose one. Flite asks for your location, finds courses within about 30 miles using OpenStreetMap data, and sorts them by distance.
-  - One large button: **Start Throw**, then **Mark Landing**. The distance is saved and the next throw is ready.
-  - If a distance can't be measured, retry or type it in. Saved throws can be edited or deleted.
-  - **Holed Out · Next Hole** ends the hole. Hole score is the number of throws, and the last throw on each hole counts as the putt.
-  - A scorecard strip lets you jump between holes.
-- **Round summary:** the scoreboard (hole, par, score, +/−) is on top, with round statistics below.
-- **Bag:** add and remove discs with flight numbers and see per-disc usage.
-- **Stats:** overview tiles, score-vs-par chart, areas to improve, round history with side-by-side comparison, and putting stats (from each hole's last throw) with goals.
+  - One disc-shaped button: **Start / Throw**, then **Mark Landing**. The distance is saved and the next throw is ready. No list of distances is shown.
+  - If a distance can't be measured, retry or type it in. **Undo last throw** removes a mistake.
+  - **In the basket!** ends the hole and plays a short result animation (Birdie, Par, Bogey…), then moves on to the next hole automatically (tap to skip). The last hole leads to the scoreboard. Hole score is the number of throws; the last throw counts as the putt.
+- **Round summary:** the scoreboard (hole, par, throws, result in words) is on top, with round statistics below.
+- **Bag:** a simple list of your discs with color-coded types (putter, mid-range, drivers). Add a disc by name and kind; no flight numbers.
+- **Stats:** plain-language Summary (latest round, "your numbers", throws bar chart, what to work on, small glossary), My rounds with side-by-side comparison, and Putting round history 
 - **Guides:** beginner and advanced guides for rules, discs, throwing, putting and drills.
 - **Profile:** experience level, sample data, clear data, and log out.
 
