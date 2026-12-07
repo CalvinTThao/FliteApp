@@ -197,3 +197,44 @@ tr.tot td{font-weight:900;font-size:16px;border-bottom:0;border-top:2px solid va
 .avgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .avbtn{padding:4px;border-radius:50%;border:3px solid transparent;background:none;cursor:pointer;display:flex;justify-content:center}
 .avbtn.on{border-color:var(--cyan)}
+
+/* ---- stats redesign: lighter, more whitespace, underlines ---- */
+.rangebar{display:flex;gap:28px;border-bottom:1px solid var(--line);margin:18px 0 6px}
+.rb{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;padding:10px 2px;color:var(--muted);font:inherit;font-weight:800;font-size:17px;letter-spacing:.5px;cursor:pointer}
+.rb.on{color:#fff;border-bottom-color:var(--cyan)}
+.sec{margin:34px 0 8px;font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
+.quiet{color:var(--muted);font-size:14px;margin:0 0 4px}
+.alist{display:flex;flex-direction:column}
+.arow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:18px 0;color:inherit;font:inherit;cursor:pointer}
+.arow .ad{font-size:20px;font-weight:800}
+.arow .am{font-size:14px;color:var(--muted);margin-top:2px}
+.arow .ar{text-align:right;font-weight:700;flex:none}
+.kv{margin:0}
+.kv div{display:flex;justify-content:space-between;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--line)}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:800;font-size:18px}
+.stats .wtab{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;box-shadow:none;opacity:.7;padding:12px 4px 10px}
+.stats .wtab.on{background:none;border-bottom-color:var(--cyan);opacity:1;box-shadow:none}
+.stats .wtabs{gap:4px;border-bottom:1px solid var(--line);margin-top:2px}
+.stats .wtab{margin-bottom:-1px}
+.stats .wpanel{border:0;padding:0}
+.stats .wtip:first-of-type{border-top:0}
+.flatform{padding:0}
+.stats .card{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding-left:0;padding-right:0}
+.sheet{position:absolute;inset:0;z-index:60;background:var(--navy);overflow-y:auto;padding:20px 26px 48px;animation:sheetup .38s cubic-bezier(.2,.85,.25,1) both}
+.sheet.out{animation:sheetdown .22s ease-in both}
+@keyframes sheetup{from{transform:translateY(100%)}to{transform:none}}
+@keyframes sheetdown{from{transform:none}to{transform:translateY(100%)}}
+@media (prefers-reduced-motion:reduce){.sheet,.sheet.out{animation-duration:.01s}}
+.shead{display:flex;justify-content:space-between;align-items:center}
+.stime{color:var(--cyan);font-weight:700}
+.sx{background:none;border:0;color:var(--muted);font-size:22px;width:44px;height:44px;cursor:pointer;margin-right:-10px}
+.stitle{margin:18px 0 4px;font-size:34px;line-height:1.1}
+.sloc{color:var(--muted);margin-bottom:22px}
+.verdict{margin-bottom:18px;padding-left:14px;border-left:4px solid var(--cyan)}
+.verdict b{display:block;font-size:24px}.verdict span{color:#DCE5FA}
+.verdict.great,.verdict.good{border-left-color:#7BE0A4}.verdict.okay{border-left-color:var(--cyan)}.verdict.meh{border-left-color:#FF8A3D}.verdict.low{border-left-color:#FF8FB1}
+.hbadges{display:flex;flex-wrap:wrap;gap:6px;margin-top:20px}
+.sheet textarea{width:100%;background:none;border:0;border-bottom:2px solid var(--line);border-radius:0;color:#fff;font:inherit;padding:8px 0;resize:vertical}
+.sheet textarea:focus{outline:none;border-bottom-color:var(--cyan)}
+.srow{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
+.srow .btn.sm{width:auto;padding:0 20px}

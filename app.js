@@ -8,6 +8,15 @@ const ft=n=>n==null?'—':Math.round(n)+' ft';
 const par$=n=>n==null?'—':n===0?'E':n>0?'+'+n:'−'+Math.abs(n);
 const fmtDate=iso=>{const [y,m,d]=iso.split('-');return `${m}/${d}/${y}`};
 const shortDate=iso=>{const [,m,d]=iso.split('-');return `${m}/${d}`};
+const WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dObj=iso=>{const [y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d,12)};
+const dayName=iso=>WD[dObj(iso).getDay()];
+const longDay=iso=>{const d=dObj(iso);return `${WD[d.getDay()].slice(0,3)}, ${MON[d.getMonth()]} ${d.getDate()}`};
+const clock=ms=>{const d=new Date(ms),h=d.getHours();return `${h%12||12}:${String(d.getMinutes()).padStart(2,'0')} ${h<12?'AM':'PM'}`};
+const dayPart=ms=>{const h=new Date(ms).getHours();return h>=5&&h<12?'Morning':h>=12&&h<17?'Afternoon':h>=17&&h<21?'Evening':'Night'};
+const durTxt=m=>m==null?'':m<60?`${m} min`:`${Math.floor(m/60)} hr${m%60?` ${m%60} min`:''}`;
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const uid=()=>Math.random().toString(36).slice(2,10);
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
@@ -54,7 +63,7 @@ function load(){try{
   return s}catch(e){return null}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 let S=load()||fresh();
-let ui={screen:'home',auth:'welcome',form:{},err:'',statsTab:'overview',compare:false,sel:[],t:{phase:'idle'},openGuide:null,roundId:null,back:'home',toast:'',confirm:null,fresh:false,map:{status:'idle',courses:[],pos:null,sel:null,zoom:null,center:null,src:''}};
+let ui={screen:'home',auth:'welcome',form:{},err:'',range:'W',sheet:null,sheetClosing:false,compare:false,sel:[],t:{phase:'idle'},openGuide:null,roundId:null,back:'home',toast:'',confirm:null,fresh:false,map:{status:'idle',courses:[],pos:null,sel:null,zoom:null,center:null,src:''}};
 
 /* ---------- metrics ---------- */
 const played=h=>h&&h.throws.length>0;
@@ -157,11 +166,13 @@ function genRound(course,date,skill,seed,nHoles=18){
     th.push({disc:'Anchor',dist:Math.round(6+rnd()*(18+skill*14)),fair:null});
     holes.push({throws:th});
   }
-  return {id:uid(),course,date,holes};
+  const hr=[8,10,13,17,18,19][Math.floor(rnd()*6)],mn=Math.floor(rnd()*4)*15;
+  const start=new Date(+date.slice(0,4),+date.slice(5,7)-1,+date.slice(8,10),hr,mn).getTime();
+  return {id:uid(),course,date,start,mins:Math.round(nHoles*(3.2+rnd()*1.6)),holes};
 }
 function loadSample(){
-  const spec=[['Dretzka Park','2026-09-04',.25,11],['Brown Deer Park','2026-09-18',.35,12],['Dretzka Park','2026-10-02',.4,13],['Dretzka Park','2026-10-16',.55,14],['Dretzka Park','2026-10-30',.6,15],['Wales Community Park','2026-11-13',.7,16]];
-  S.rounds=spec.map(s=>genRound(...s));
+  const spec=[['Dretzka Park','2026-09-04',.25,11],['Brown Deer Park','2026-09-18',.35,12],['Dretzka Park','2026-10-02',.4,13],['Dretzka Park','2026-10-16',.55,14],['Dretzka Park','2026-10-30',.6,15],['Wales Community Park','2026-11-13',.7,16],['Dretzka Park',ago(4),.5,17,9],['Brown Deer Park',ago(1),.65,18]];
+  S.rounds=spec.map(x=>genRound(...x));
   if(!S.discs.length)S.discs=JSON.parse(JSON.stringify(SAMPLE_DISCS));
   save();
 }
@@ -412,7 +423,7 @@ let resTimer,walkTimer;const WALK_MS=5000;
 function doFinish(){
   const r=S.active;
   if(!r||!r.holes.some(played)){toast('Throw at least once before finishing');return false}
-  const done={id:r.id,course:r.course,date:r.date,holes:r.holes};
+  const done={id:r.id,course:r.course,date:r.date,start:r.start,mins:r.start?Math.max(1,Math.round((Date.now()-r.start)/60000)):null,holes:r.holes};
   S.rounds.push(done);S.active=null;save();
   ui.t={phase:'idle'};ui.screen='round';ui.roundId=done.id;ui.fresh=true;ui.back='home';
   return true;
@@ -522,40 +533,42 @@ function roundDetail(r){
 /* --- stats --- */
 const ftv=n=>n?`${Math.round(n)} <small>ft</small>`:'—';
 const tileH=(k,v,h)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div>${h?`<div class="h">${h}</div>`:''}</div>`;
-function barsChart(rs){
-  const vals=rs.map(r=>rm(r).score),max=Math.max(...vals,1);
-  return `<div role="list" aria-label="Throws per round">${rs.map((r,i)=>`<div class="brow${i===rs.length-1?' now':''}" role="listitem"><div class="bl">${shortDate(r.date)}</div><div class="bt"><i style="width:${Math.max(4,vals[i]/max*100)}%"></i></div><div class="bv">${vals[i]}</div></div>`).join('')}</div>`;
+const RANGES=[['W','This week','week'],['M','This month','month'],['Y','This year','year'],['ALL','All activity','all time']];
+const RDAYS={W:7,M:30,Y:365};
+const inRange=(rs,k)=>k==='ALL'?rs:rs.filter(r=>r.date>=ago(RDAYS[k]));
+function verdict(m){
+  const v=m.holes?m.toPar/m.holes:0;
+  if(v<=-.3)return{w:'Great day',s:'You played well under par. Enjoy it!',tone:'great'};
+  if(v<=.15)return{w:'Good day',s:'A solid round, right around par.',tone:'good'};
+  if(v<=.6)return{w:'Okay day',s:'A little over par. Nice effort, keep at it.',tone:'okay'};
+  if(v<=1.1)return{w:'Could’ve been better',s:'A few extra throws today. Every round teaches something.',tone:'meh'};
+  return{w:'Needs working',s:'A tough one. Pick one thing to practice next time.',tone:'low'};
 }
+const matchTitle=r=>`${dayName(r.date)}${r.start?' '+dayPart(r.start):''} Match`;
+function actRow(r){
+  const m=rm(r),meta=[r.start?clock(r.start):'',esc(r.course)].filter(Boolean).join(' · ');
+  return `<button class="arow" data-a="sheet" data-v="${r.id}"><div><div class="ad">${longDay(r.date)}</div><div class="am">${meta}</div></div><div class="ar"><div>${plural(m.holes,'hole')}</div><div class="am">${r.mins?durTxt(r.mins):'&nbsp;'}</div></div></button>`;
+}
+const kv=rows=>`<dl class="kv">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 function vStats(){
-  const tabs=[['overview','Summary'],['history','My rounds'],['putting','Putting']];
-  const seg=`<div class="seg" role="tablist" aria-label="Stats sections">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${ui.statsTab===k}" data-a="statstab" data-v="${k}">${l}</button>`).join('')}</div>`;
-  let body='';
-  if(!S.rounds.length)body=emptyRounds();
-  else if(ui.statsTab==='overview')body=statsOverview();
-  else if(ui.statsTab==='history')body=statsHistory();
-  else body=statsPutting();
-  return `<div class="scroll"><h1>My Stats</h1><p class="sub" style="margin-bottom:0">See how your game is improving</p>${seg}${body}</div>`;
-}
-function statsOverview(){
-  const a=agg(S.rounds),asc=[...S.rounds].sort(byDateAsc),latest=asc[asc.length-1],prev=asc[asc.length-2];
-  const lm=rm(latest),pm=prev?rm(prev):null;
-  let msg='Play a few more rounds and Flite will show how you are improving.';
-  if(pm&&lm.holes===pm.holes){const d=lm.score-pm.score;msg=d<0?`That is ${plural(-d,'throw')} fewer than the round before. Nice work!`:d>0?`That is ${plural(d,'throw')} more than the round before. Keep practicing!`:'Exactly the same as the round before. Nice and steady!'}
-  const best=S.rounds.filter(r=>rm(r).holes>=9).map(r=>({r,m:rm(r)})).sort((x,y)=>x.m.toPar-y.m.toPar)[0];
-  return `<div class="card accent"><div class="small" style="font-weight:700">Your latest round</div><div class="big" style="margin:4px 0">${lm.score} <span style="font-size:22px">throws</span></div><div style="font-weight:700">${parWords(lm.toPar)} · ${esc(latest.course)}</div><p style="margin:8px 0 0">${msg}</p></div>
-  <h2 style="margin-top:6px">Your numbers</h2>
-  <div class="tiles">
-   ${tileH('Rounds played',a.rounds,'')}
-   ${tileH('Holes played',a.holes,'')}
-   ${tileH('Throws per hole',f1(a.avgScore),'Fewer is better')}
-   ${tileH('Best round',best?`${best.m.score} <small>throws</small>`:'—',best?parWords(best.m.toPar):'')}
-   ${tileH('Farthest throw',ftv(a.long),'')}
-   ${tileH('Average first throw',ftv(a.avgDrive),'How far your first throw goes')}
-  </div>
-  <div class="card"><h3>Throws in your last rounds</h3><p class="sub small" style="margin-bottom:8px">A shorter bar means fewer throws, which is better.</p>${barsChart(asc.slice(-6))}</div>
-  ${workOn(a)}
-  <div class="card"><h3>New to the words?</h3>
-   <dl class="gloss"><dt>Par</dt><dd>The number of throws a good player is expected to need on a hole.</dd><dt>Birdie</dt><dd>One throw fewer than par.</dd><dt>Bogey</dt><dd>One throw more than par.</dd><dt>Putt</dt><dd>Your last short throw into the basket.</dd></dl></div>`;
+  const k=ui.range||'W';
+  const bar=`<div class="rangebar" role="tablist" aria-label="Time range">${RANGES.map(([id,l,sr])=>`<button class="rb${k===id?' on':''}" role="tab" aria-selected="${k===id}" aria-label="${l}" data-a="range" data-v="${id}">${id}</button>`).join('')}</div>`;
+  if(!S.rounds.length)return `<div class="scroll"><h1>My Stats</h1>${bar}${emptyRounds()}</div>`;
+  const all=[...S.rounds].sort((x,y)=>(y.date+(y.start||0)).localeCompare(x.date+(x.start||0))||(y.start||0)-(x.start||0));
+  let list=inRange(all,k),title=RANGES.find(r=>r[0]===k)[1],note='';
+  if(!list.length){list=all.slice(0,3);title='Recent activity';note=`<p class="quiet">Nothing in the last ${RANGES.find(r=>r[0]===k)[2]} yet. Here’s your recent activity.</p>`}
+  const a=agg(list),n=list.length;
+  const overall=kv([['Rounds',a.rounds],['Holes played',a.holes],['Throws per hole',f1(a.avgScore)],['Average first throw',a.avgDrive!=null?Math.round(a.avgDrive)+' ft':'—'],['Farthest throw',a.long?Math.round(a.long)+' ft':'—'],['Average putt',a.avgPutt!=null?Math.round(a.avgPutt)+' ft':'—']]);
+  const g=S.goal,f=ui.form;
+  const goal=g?`${goalCard()}<div style="margin-top:12px"><button class="btn ghost" style="color:var(--muted)" data-a="goaldel">Remove goal</button></div>`:
+  `<form data-submit="goal" novalidate class="flatform"><label class="s" for="gm" style="margin-top:0">I want to improve my…</label><select id="gm" name="gm"><option value="avgPutt"${f.gm!=='longPutt'?' selected':''}>Typical putt distance</option><option value="longPutt"${f.gm==='longPutt'?' selected':''}>Longest putt</option></select><label class="s" for="gt">Goal distance (ft)</label><input id="gt" name="gt" type="number" step="1" inputmode="numeric" placeholder="For example: 25" value="${esc(f.gt||'')}">${ui.err?`<div class="err" role="alert">${esc(ui.err)}</div>`:''}<div style="margin-top:14px"><button class="btn sm" type="submit">Set goal</button></div></form>`;
+  return `<div class="scroll stats"><h1>My Stats</h1>${bar}
+  <h2 class="sec">${title}</h2>${note}
+  <div class="alist">${list.map(actRow).join('')}</div>
+  ${n>1||k==='ALL'?`<h2 class="sec">Overall</h2>${overall}`:''}
+  ${workOn(agg(all))}
+  <h2 class="sec">Putting goal</h2>${goal}
+  <dl class="gloss" style="margin-top:28px"><dt>Par</dt><dd>The number of throws a good player is expected to need on a hole.</dd><dt>Putt</dt><dd>Your last short throw into the basket.</dd></dl></div>`;
 }
 function workOn(a){
   const kinds=[['driving','Driving','Long throws',0],['mid','Mid-range','Approach throws',3],['putting','Putting','Near the basket',5]];
@@ -563,44 +576,24 @@ function workOn(a){
   const tabs=kinds.map(([id,l,sub,av])=>{const on=k===id;return `<button class="wtab${on?' on':''}" role="tab" aria-selected="${on}" data-a="worktab" data-v="${id}">${on?'<span class="wchk" aria-hidden="true">✓</span>':''}${avatar(av,40)}<b>${l}</b><span>${sub}</span></button>`}).join('');
   return `<h2 style="margin-top:6px">What do you want to work on?</h2>
   <div class="wtabs" role="tablist" aria-label="Choose what to work on">${tabs}</div>
-  <div class="card wpanel" role="tabpanel"><div class="wsel">Selected: <b>${w.title}</b></div><div class="wnum">${w.num}</div>
+  <div class="wpanel" role="tabpanel"><div class="wsel">Selected: <b>${w.title}</b></div><div class="wnum">${w.num}</div>
   ${w.tips.map(x=>`<div class="wtip"><div><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p></div><button class="btn sm" data-a="guides" data-v="stats" data-g="${x.g}">Show me how</button></div>`).join('')}</div>`;
 }
-function statsHistory(){
-  const rs=[...S.rounds].sort(byDateDesc);
-  const picked=ui.sel.map(id=>S.rounds.find(r=>r.id===id)).filter(Boolean).sort(byDateAsc);
-  let cmp='';
-  if(ui.compare&&picked.length===2){
-    const [A,B]=picked,a=rm(A),b=rm(B);
-    const rows=[['Total throws',m=>m.score,x=>String(x),true],['Holes played',m=>m.holes,x=>String(x),null],['Average first throw',m=>m.avgDrive,ft,false],['Farthest throw',m=>m.long||null,ft,false],['Average putt',m=>m.avgPutt,ft,false],['Longest putt',m=>m.pLong||null,ft,false]];
-    cmp=`<div class="card" style="padding:8px 12px"><table><thead><tr><th>&nbsp;</th><th class="n">${shortDate(A.date)}</th><th class="n">${shortDate(B.date)}</th></tr></thead><tbody>${rows.map(([l,fn,fm,low])=>{const x=fn(a),y=fn(b);let cx='',cy='',mx_='',my_='';if(low!==null&&x!=null&&y!=null&&x!==y){const bw=low?y<x:y>x;if(bw){cy='win';my_='✓ '}else{cx='win';mx_='✓ '}}return `<tr><td>${l}</td><td class="n ${cx}">${mx_}${fm(x)}</td><td class="n ${cy}">${my_}${fm(y)}</td></tr>`}).join('')}</tbody></table><p class="note">A ✓ marks the better round for that row. Fewer throws is better; longer distances are better.</p></div>`;
-  }
-  return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px"><h3 style="margin:0">My rounds</h3><button class="btn sm ${ui.compare?'':'sec'}" style="min-height:40px" data-a="comparetoggle" aria-pressed="${ui.compare}">Compare two rounds</button></div>
-  ${ui.compare?`<p class="sub small">Tap two rounds to compare them${ui.sel.length?` (${Math.min(ui.sel.length,2)} of 2 picked)`:''}.</p>`:''}
-  ${cmp}
-  <div class="list">${rs.map(r=>{const m=rm(r),on=ui.sel.includes(r.id);return `<button class="item${on?' sel':''}" data-a="${ui.compare?'pick':'round'}" data-v="${r.id}" ${ui.compare?`aria-pressed="${on}"`:''}><div><div class="t">${fmtDate(r.date)} · ${esc(r.course)}</div><div class="d">${plural(m.holes,'hole')} · ${plural(m.score,'throw')}</div></div><span class="pill fill">${parShort(m.toPar)}</span></button>`}).join('')}</div>`;
-}
-function statsPutting(){
-  const a=agg(S.rounds),n=a.pn||1;
-  const seg=[[a.c1,'Close (under 33 ft)','#1DDDFD'],[a.c2,'Medium (33–66 ft)','#7FE9FB'],[a.c3,'Long (over 66 ft)','#FFD166']];
-  const g=S.goal,f=ui.form;
-  const bars=a.pn?`<div class="dist" role="img" aria-label="${a.c1} close putts, ${a.c2} medium putts, ${a.c3} long putts">${seg.map(([c,l,col])=>c?`<span style="flex:${c};background:${col}">${Math.round(c/n*100)}%</span>`:'').join('')}</div><div class="small muted" style="display:flex;gap:14px;flex-wrap:wrap">${seg.map(([c,l,col])=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${col};margin-right:5px"></i>${l}: ${c}</span>`).join('')}</div>`:'<p class="sub">No putts yet.</p>';
-  const goalBlock=g?`${goalCard()}<button class="btn sec" data-a="goaldel">Remove goal</button>`:
-  `<form class="card" data-submit="goal" novalidate><h3>Want a putting goal?</h3><p class="sub small">Pick a distance to aim for. Flite checks it against your last three rounds.</p>
-   <label class="s" for="gm" style="margin-top:0">I want to improve my…</label><select id="gm" name="gm"><option value="avgPutt"${f.gm!=='longPutt'?' selected':''}>Typical putt distance</option><option value="longPutt"${f.gm==='longPutt'?' selected':''}>Longest putt</option></select>
-   <label class="s" for="gt">Goal distance (ft)</label><input id="gt" name="gt" type="number" step="1" inputmode="numeric" placeholder="For example: 25" value="${esc(f.gt||'')}">
-   ${ui.err?`<div class="err" role="alert">${esc(ui.err)}</div>`:''}
-   <div class="row2" style="margin-top:14px"><button class="btn sm" type="submit">Set goal</button><button type="button" class="btn sm sec" data-a="statstab" data-v="history">No thanks</button></div></form>`;
-  return `<h3 style="margin-top:6px">Putting</h3>
-  <p class="sub small">A putt is your last throw on a hole, the one that goes into the basket.</p>
-  <div class="tiles">
-   ${tileH('Typical putt',ftv(a.avgPutt),'Average distance')}
-   ${tileH('Longest putt',ftv(a.pLong),'')}
-   ${tileH('Putts made',a.pn,'')}
-   ${tileH('Close putts',pct(a.c1Pct),'Putts from under 33 ft')}
-  </div>
-  <div class="card"><h3>How far were your putts?</h3>${bars}</div>
-  <h2 style="margin-top:6px">Goal</h2>${goalBlock}`;
+function sheetHtml(){
+  const r=S.rounds.find(x=>x.id===ui.sheet);if(!r)return '';
+  const m=rm(r),v=verdict(m);
+  const badges=r.holes.map((h,i)=>{if(!played(h))return '';const sc=h.throws.length,d=sc-parOf(r.course,i);const cls=sc===1?'ace':d<=-1?'under':d===0?'even':d===1?'over':'over2';return `<span class="sc ${cls}" title="Hole ${i+1}">${sc}</span>`}).join('');
+  return `<div class="sheet${ui.sheetClosing?' out':''}" role="dialog" aria-modal="true" aria-label="${esc(matchTitle(r))}">
+   <div class="shead"><div class="stime">${longDay(r.date)}${r.start?' · '+clock(r.start):''}</div><button class="sx" data-a="sheetclose" aria-label="Close">✕</button></div>
+   <h1 class="stitle">${esc(matchTitle(r))}</h1>
+   <div class="sloc">${[esc(r.course),plural(m.holes,'hole'),r.mins?durTxt(r.mins):''].filter(Boolean).join(' · ')}</div>
+   <div class="verdict ${v.tone}"><b>${v.w}</b><span>${v.s}</span></div>
+   ${kv([['Throws',m.score],['Score',parWords(m.toPar)],['Average first throw',m.avgDrive!=null?Math.round(m.avgDrive)+' ft':'—'],['Farthest throw',m.long?Math.round(m.long)+' ft':'—'],['Average putt',m.avgPutt!=null?Math.round(m.avgPutt)+' ft':'—']])}
+   <div class="hbadges" aria-label="Throws on each hole">${badges}</div>
+   <h2 class="sec">Notes</h2>
+   <textarea name="note" rows="3" placeholder="How did it go? Add a note…" aria-label="Note about this round">${esc(ui.form.note||'')}</textarea>
+   <div class="srow"><button class="btn sm" data-a="notesave">Save note</button><button class="btn ghost" style="width:auto;color:var(--cyan)" data-a="sheetdisc">+ Add your disc</button></div>
+  </div>`;
 }
 
 /* --- guides --- */
@@ -633,7 +626,7 @@ let lastKey='';
 function render(){
   const app=document.getElementById('app');
   const sc=app.querySelector('.scroll');
-  const key=ui.screen+(ui.screen==='stats'?ui.statsTab:'')+(ui.screen==='play'&&S.active?'r'+S.active.cur:'')+ui.auth+(S.session?'1':'0');
+  const key=ui.screen+(ui.screen==='stats'?ui.range:'')+(ui.screen==='play'&&S.active?'r'+S.active.cur:'')+ui.auth+(S.session?'1':'0');
   const keep=sc&&key===lastKey?sc.scrollTop:0;
   const authed=S.user&&S.session;
   let body,back=null;
@@ -646,14 +639,14 @@ function render(){
   else if(ui.screen==='guides'){body=vGuides();back=ui.back}
   else if(ui.screen==='round'){const r=S.rounds.find(x=>x.id===ui.roundId);body=r?roundDetail(r):vHome();back=ui.fresh?null:ui.back}
   const navActive=['guides','round'].includes(ui.screen)?ui.back:ui.screen;
-  app.innerHTML=`<div class="top">${back?`<button class="back" data-a="${authed?'go':'auth'}" data-v="${back}" aria-label="Back">‹ Back</button>`:''}${logo(40)}</div>${body}${authed?`<nav class="tabs" aria-label="Main">${NAV.map(([k,l])=>`<button data-a="go" data-v="${k}" ${navActive===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${l}</button>`).join('')}</nav>`:''}${ui.toast?`<div class="toast" role="status">${esc(ui.toast)}</div>`:''}${ui.result&&ui.screen==='play'?resultOverlay():''}`;
+  app.innerHTML=`<div class="top">${back?`<button class="back" data-a="${authed?'go':'auth'}" data-v="${back}" aria-label="Back">‹ Back</button>`:''}${logo(40)}</div>${body}${authed?`<nav class="tabs" aria-label="Main">${NAV.map(([k,l])=>`<button data-a="go" data-v="${k}" ${navActive===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${l}</button>`).join('')}</nav>`:''}${ui.toast?`<div class="toast" role="status">${esc(ui.toast)}</div>`:''}${ui.result&&ui.screen==='play'?resultOverlay():''}${ui.sheet&&ui.screen==='stats'?sheetHtml():''}`;
   const n=app.querySelector('.scroll');if(n)n.scrollTop=keep;
   layoutMap();
   lastKey=key;
 }
 let toastTimer;
 function toast(m){ui.toast=m;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{ui.toast='';render()},2800)}
-function go(s){if(ui.result)settleResult();ui.edit=null;ui.screen=s;ui.roundId=null;ui.err='';ui.confirm=null;ui.fresh=false;ui.form={};if(s==='play')ensureMap();render()}
+function go(s){if(ui.result)settleResult();ui.sheet=null;ui.sheetClosing=false;ui.edit=null;ui.screen=s;ui.roundId=null;ui.err='';ui.confirm=null;ui.fresh=false;ui.form={};if(s==='play')ensureMap();render()}
 
 /* ---------- actions ---------- */
 const EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -690,7 +683,7 @@ async function act(a,v,el){
     S.discs.push({id:uid(),name,type:f.dtype||'Putter',nums:[]});save();ui.form={};ui.err='';toast(name+' added to your bag');render();break}
   case 'startround':{
     const c=courseById(ui.map.sel);if(!c)break;
-    S.active={id:uid(),course:c.name,date:today(),cur:0,holes:Array.from({length:c.holes||18},()=>({throws:[]}))};
+    S.active={id:uid(),course:c.name,date:today(),start:Date.now(),cur:0,holes:Array.from({length:c.holes||18},()=>({throws:[]}))};
     save();ui.t={phase:'idle'};ui.form={};render();break}
   case 'mapsel':ui.map.sel=v;render();break;
   case 'mapzoom':ui.map.zoom=Math.max(3,Math.min(17,(ui.map.zoom||12)+Number(v)));render();break;
@@ -734,7 +727,11 @@ async function act(a,v,el){
   case 'worktab':ui.workTab=v;render();break;
   case 'avatar':S.avatar=Number(v);save();render();break;
   case 'dtype':ui.form.dtype=v;render();break;
-  case 'round':ui.back=ui.screen;ui.screen='round';ui.roundId=v;ui.fresh=false;render();break;
+  case 'round':case 'sheet':{const r=S.rounds.find(x=>x.id===v);if(!r)break;ui.screen='stats';ui.sheet=v;ui.sheetClosing=false;ui.form={note:r.note||''};render();break}
+  case 'range':ui.range=v;ui.err='';ui.form={};render();break;
+  case 'sheetclose':ui.sheetClosing=true;render();setTimeout(()=>{ui.sheet=null;ui.sheetClosing=false;render()},220);break;
+  case 'sheetdisc':ui.sheet=null;go('bag');break;
+  case 'notesave':{const r=S.rounds.find(x=>x.id===ui.sheet);if(r){r.note=(ui.form.note||'').trim();save();toast('Note saved')}render();break}
   case 'statstab':ui.statsTab=v;ui.err='';ui.form={};render();break;
   case 'comparetoggle':ui.compare=!ui.compare;ui.sel=[];render();break;
   case 'pick':ui.sel=ui.sel.includes(v)?ui.sel.filter(x=>x!==v):[...ui.sel,v].slice(-2);render();break;
