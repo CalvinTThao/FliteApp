@@ -202,7 +202,7 @@ tr.tot td{font-weight:900;font-size:16px;border-bottom:0;border-top:2px solid va
 .rangebar{display:flex;gap:28px;border-bottom:1px solid var(--line);margin:18px 0 6px}
 .rb{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;padding:10px 2px;color:var(--muted);font:inherit;font-weight:800;font-size:17px;letter-spacing:.5px;cursor:pointer}
 .rb.on{color:#fff;border-bottom-color:var(--cyan)}
-.sec{margin:34px 0 8px;font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
+.sech{margin:34px 0 8px;font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
 .quiet{color:var(--muted);font-size:14px;margin:0 0 4px}
 .alist{display:flex;flex-direction:column}
 .arow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:18px 0;color:inherit;font:inherit;cursor:pointer}
@@ -337,3 +337,16 @@ nav.tabs{grid-template-columns:repeat(4,1fr)}
 .ascore.meh,.ascore.low{background:rgba(255,138,61,.16);color:#FF8A3D}
 .alist .arow+.arow{border-top:1px solid rgba(35,59,124,.5)}
 .sb th:last-child,.sb td:last-child{padding-left:18px}
+
+/* ---- unified button system ---- */
+.btn{min-height:56px;font-size:18px;font-weight:800;border-radius:16px;padding:12px 18px}
+.btn.sec{background:transparent;color:#fff;border:2px solid var(--cyan);font-weight:800}
+.btn.sm{min-height:48px;font-size:16px;font-weight:800;border-radius:16px;padding:8px 18px;width:auto}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2 .btn{width:100%}
+.btn.ghost{background:none;border:0;color:var(--cyan);font-size:15px;font-weight:700;min-height:44px;padding:8px 12px}
+.btn.ghost.mute{color:var(--muted)}
+.btn.ghost.left{width:auto;justify-content:flex-start;padding-left:0}
+.linkrow .btn,.wtip .btn{min-height:44px;font-size:15px;padding:8px 12px}
+.wtip .btn{min-height:48px;font-size:16px;padding:8px 18px}
+.srow .btn.sm{padding:8px 18px}

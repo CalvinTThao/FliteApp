@@ -290,7 +290,7 @@ function eventArt(e){
 function vHome(){
   const ev=EVENTS.map(e=>{const d=ago(-e.in),on=(S.interest||[]).includes(e.id);
     return `<section class="event" aria-label="${esc(e.title)}">${eventArt(e)}<div class="evshade"></div><div class="evbody"><span class="evtag">Sample event</span><div class="evdate">${longDay(d)} · ${e.time}</div><h2 class="evtitle">${esc(e.title)}</h2><div class="evwhere">${esc(e.where)}</div><p class="evblurb">${esc(e.blurb)}</p><button class="btn${on?' sec':''}" data-a="interest" data-v="${e.id}" aria-pressed="${on}">${on?'✓ You’re interested':'I’m interested'}</button></div></section>`}).join('');
-  return `<div class="scroll home"><section class="hero">${heroArt()}<div class="hbody"><h1 class="motto">Never stop<br>throwing</h1></div><div class="hcta"><button class="btn" style="min-height:68px;font-size:24px" data-a="go" data-v="play">${S.active?'Resume playing':'Start playing'}</button><div class="hdown" aria-hidden="true">Events ↓</div></div></section>
+  return `<div class="scroll home"><section class="hero">${heroArt()}<div class="hbody"><h1 class="motto">Never stop<br>throwing</h1></div><div class="hcta"><button class="btn" data-a="go" data-v="play">${S.active?'Resume playing':'Start playing'}</button><div class="hdown" aria-hidden="true">Events ↓</div></div></section>
   <div class="evhead">Events</div>${ev}
   <section class="learn"><h2>New to disc golf?</h2><p>Learn the rules, discs and your first throw.</p><button class="btn sec" data-a="guides" data-v="home">Open the guides</button></section></div>`;
 }
@@ -331,9 +331,9 @@ function vBag(){
     return `<div class="drow">${discIcon(T.color,40)}<div class="dmid"><div class="nm">${esc(d.name)}</div><div class="am">${T.label}${u.n?` · thrown ${plural(u.n,'time')} · about ${Math.round(u.avg)} ft`:' · not thrown yet'}</div></div><button class="dx" data-a="deldisc" data-v="${d.id}" aria-label="Remove ${esc(d.name)}">Remove</button></div>`}).join('');
   const kinds=Object.keys(DTYPES).map(k=>{const T=DTYPES[k],on=sel===k;return `<button type="button" class="kind${on?' on':''}" data-a="dtype" data-v="${k}" role="radio" aria-checked="${on}">${discIcon(T.color,30)}<div class="dmid"><div class="nm">${T.label}</div><div class="am">${T.desc}</div></div>${on?'<span class="kchk" aria-hidden="true">✓</span>':''}</button>`}).join('');
   return `<div class="scroll stats"><h1>Bag</h1><p class="sub" style="margin:0">The discs you carry</p>
-  <h2 class="sec">Your discs</h2>
-  ${S.discs.length?`<div class="alist">${rows}</div>`:`<p class="quiet" style="margin:6px 0 10px">Your bag is empty.</p><button class="btn ghost" style="width:auto;padding:0;color:var(--cyan)" data-a="starter">+ Add a starter set</button>`}
-  <h2 class="sec">Add a disc</h2>
+  <h2 class="sech">Your discs</h2>
+  ${S.discs.length?`<div class="alist">${rows}</div>`:`<p class="quiet" style="margin:6px 0 10px">Your bag is empty.</p><button class="btn ghost left" data-a="starter">+ Add a starter set</button>`}
+  <h2 class="sech">Add a disc</h2>
   <form data-submit="adddisc" novalidate class="flatform">
    <label class="s" for="dname" style="margin-top:0">Name</label><input id="dname" name="dname" placeholder="For example: My blue putter" value="${esc(f.dname||'')}">
    <label class="s">Choose what kind of disc</label>
@@ -493,12 +493,12 @@ function vPlay(){
       const chips=m.courses.map(c=>`<button class="chip${c.id===m.sel?' on':''}" data-a="mapsel" data-v="${esc(c.id)}" aria-pressed="${c.id===m.sel}">${esc(c.name)}${c.dist!=null?' · '+fmtMi(c.dist):''}</button>`).join('');
       body=`${mapHtml()}<div class="chiprow" aria-label="Nearby courses">${chips}</div>
       ${sel?`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div style="font-weight:700;font-size:18px">${esc(sel.name)}</div><div class="muted small">${[fmtMi(sel.dist),sel.holes+' holes'].filter(Boolean).join(' · ')}</div></div><a class="pill" href="https://www.google.com/maps/search/?api=1&query=${sel.lat},${sel.lon}" target="_blank" rel="noopener">Open in Maps</a></div>`:''}
-      <form data-submit="mapsearch" novalidate class="flatform" style="margin-top:6px"><label class="s" for="mq" style="margin-top:0">Look in another area</label><div style="display:flex;gap:10px;align-items:flex-end"><input id="mq" name="mq" placeholder="City or ZIP code" value="${esc(ui.form.mq||'')}" style="flex:1"><button class="btn sm" type="submit" style="width:auto;padding:0 18px">Search</button></div>${m.searchErr?`<div class="err" role="alert">${esc(m.searchErr)}</div>`:''}</form>
+      <form data-submit="mapsearch" novalidate class="flatform" style="margin-top:6px"><label class="s" for="mq" style="margin-top:0">Look in another area</label><div style="display:flex;gap:10px;align-items:flex-end"><input id="mq" name="mq" placeholder="City or ZIP code" value="${esc(ui.form.mq||'')}" style="flex:1"><button class="btn sm" type="submit">Search</button></div>${m.searchErr?`<div class="err" role="alert">${esc(m.searchErr)}</div>`:''}</form>
       ${m.pos&&!m.isSearch?'':'<button class="btn ghost" data-a="maploc">Use my location</button>'}`;
     }
     return `<div class="scroll"><h1>Start a Round</h1><p class="sub" style="margin-bottom:10px" aria-live="polite">${top||'Tap a pin to choose your course'}</p>
     ${body}
-    <div style="margin-top:8px"><button class="btn" style="min-height:64px;font-size:22px" data-a="startround" ${sel?'':'disabled'}>Start Round</button></div>
+    <div style="margin-top:8px"><button class="btn" data-a="startround" ${sel?'':'disabled'}>Start Round</button></div>
     <p class="note" style="text-align:center">Tap a pin to choose a course. Hole lengths are simulated in this prototype.</p></div>`;
   }
   const r=S.active,nH=r.holes.length,i=r.cur,h=r.holes[i],len=holeLen(r.course,i),par=parOf(r.course,i);
@@ -507,18 +507,18 @@ function vPlay(){
   const hint=t.phase==='flight'?'Walk to your disc. Flite measures it for you.':t.phase==='failed'?'Couldn’t measure that one. Tap to try again, or type the distance below.':cnt?`Throw ${cnt+1} · about ${remain} ft to the basket`:`Throw 1 · ${len} ft to the basket`;
   const links=[];
   if(t.phase!=='manual'){
-    if(cnt>0)links.push(`<button class="btn ghost" data-a="undo" data-v="${cnt-1}">Undo last throw</button>`);
-    links.push(`<button class="btn ghost" data-a="tmanual">Type distance</button>`);
-    if(cnt===0&&!lastHole)links.push(`<button class="btn ghost" data-a="next">Skip hole</button>`);
+    if(cnt>0)links.push(`<button class="btn ghost mute" data-a="undo" data-v="${cnt-1}">Undo last throw</button>`);
+    links.push(`<button class="btn ghost mute" data-a="tmanual">Type distance</button>`);
+    if(cnt===0&&!lastHole)links.push(`<button class="btn ghost mute" data-a="next">Skip hole</button>`);
   }
   return `<div class="scroll"><p class="sub" style="margin:2px 0 0;text-align:center">${esc(r.course)} · ${tot.holes?`${plural(tot.score,'throw')} so far · ${parShort(tot.toPar)}`:'Round just started'}</p>
   <div style="text-align:center;margin-top:8px"><div style="font-size:36px;font-weight:900;line-height:1.1">Hole ${i+1}</div><div class="muted">of ${nH} · Par ${par} · ${len} ft</div></div>
   ${throwPanel(h)}
   <p class="hint" aria-live="polite">${hint}</p>
-  ${cnt>0&&t.phase==='idle'?`<div style="margin-top:14px"><button class="btn sec" style="border-color:var(--cyan)" data-a="holeout">In the basket!</button></div>`:''}
+  ${cnt>0&&t.phase==='idle'?`<div style="margin-top:14px"><button class="btn" data-a="holeout">In the basket!</button></div>`:''}
   <div class="linkrow">${links.join('')}</div>
-  ${ui.confirm==='finish'?`<div class="confirm" style="text-align:center"><p style="margin:0 0 12px">Finish the round now? Holes you haven’t played won’t be counted.</p><div class="row2"><button class="btn sm sec" data-a="finishno">Keep playing</button><button class="btn sm sec" data-a="finishyes">Finish</button></div></div>`:!lastHole?`<div style="text-align:center;margin-top:8px"><button class="btn ghost small" style="min-height:40px;font-size:14px" data-a="finish">Finish round early</button></div>`:''}
-  ${ui.confirm==='discard'?`<div class="confirm" style="text-align:center"><p style="margin:0 0 12px">Discard this round? Nothing will be saved.</p><div class="row2"><button class="btn sm sec" data-a="discardno">Keep playing</button><button class="btn sm sec" data-a="discardyes">Discard</button></div></div>`:`<div style="text-align:center"><button class="btn ghost small" style="min-height:36px;font-size:14px;color:var(--muted)" data-a="discard">Discard round</button></div>`}
+  ${ui.confirm==='finish'?`<div class="confirm" style="text-align:center"><p style="margin:0 0 12px">Finish the round now? Holes you haven’t played won’t be counted.</p><div class="row2"><button class="btn sm sec" data-a="finishno">Keep playing</button><button class="btn sm sec" data-a="finishyes">Finish</button></div></div>`:!lastHole?`<div style="text-align:center;margin-top:8px"><button class="btn ghost mute" data-a="finish">Finish round early</button></div>`:''}
+  ${ui.confirm==='discard'?`<div class="confirm" style="text-align:center"><p style="margin:0 0 12px">Discard this round? Nothing will be saved.</p><div class="row2"><button class="btn sm sec" data-a="discardno">Keep playing</button><button class="btn sm sec" data-a="discardyes">Discard</button></div></div>`:`<div style="text-align:center"><button class="btn ghost mute" data-a="discard">Discard round</button></div>`}
   <p class="note" style="text-align:center">Your last throw on each hole counts as the putt. Prototype: distance measuring is simulated.</p>
   </div>`;
 }
@@ -578,14 +578,14 @@ function vStats(){
   const all=[...S.rounds].sort((x,y)=>(y.date+String(y.start||0).padStart(15,'0')).localeCompare(x.date+String(x.start||0).padStart(15,'0')));
   const a=agg(all);
   const g=S.goal,f=ui.form;
-  const goal=g?`${goalCard()}<div style="margin-top:12px"><button class="btn ghost" style="color:var(--muted)" data-a="goaldel">Remove goal</button></div>`:
+  const goal=g?`${goalCard()}<div style="margin-top:12px"><button class="btn ghost mute" data-a="goaldel">Remove goal</button></div>`:
   `<form data-submit="goal" novalidate class="flatform"><label class="s" for="gm" style="margin-top:0">I want to improve my…</label><select id="gm" name="gm"><option value="avgPutt"${f.gm!=='longPutt'?' selected':''}>Typical putt distance</option><option value="longPutt"${f.gm==='longPutt'?' selected':''}>Longest putt</option></select><label class="s" for="gt">Goal distance (ft)</label><input id="gt" name="gt" type="number" step="1" inputmode="numeric" placeholder="For example: 25" value="${esc(f.gt||'')}">${ui.err?`<div class="err" role="alert">${esc(ui.err)}</div>`:''}<div style="margin-top:14px"><button class="btn sm" type="submit">Set goal</button></div></form>`;
   return `<div class="scroll stats"><h1>Activity</h1><p class="sub" style="margin:0">Your game, overall</p>
-  <h2 class="sec">Overall</h2><div class="bignums">${[[a.rounds,'','Rounds played'],[a.holes,'','Holes thrown'],[f1(a.avgScore),'','Throws per hole'],[a.avgDrive!=null?Math.round(a.avgDrive):'—','ft','Average first throw'],[a.long?Math.round(a.long):'—','ft','Farthest throw'],[a.avgPutt!=null?Math.round(a.avgPutt):'—','ft','Average putt']].map(([n,u,l])=>`<div class="bn"><div class="n">${n}${u?`<small>${u}</small>`:''}</div><div class="l">${l}</div></div>`).join('')}</div>
-  <h2 class="sec">Rounds</h2>
+  <h2 class="sech">Overall</h2><div class="bignums">${[[a.rounds,'','Rounds played'],[a.holes,'','Holes thrown'],[f1(a.avgScore),'','Throws per hole'],[a.avgDrive!=null?Math.round(a.avgDrive):'—','ft','Average first throw'],[a.long?Math.round(a.long):'—','ft','Farthest throw'],[a.avgPutt!=null?Math.round(a.avgPutt):'—','ft','Average putt']].map(([n,u,l])=>`<div class="bn"><div class="n">${n}${u?`<small>${u}</small>`:''}</div><div class="l">${l}</div></div>`).join('')}</div>
+  <h2 class="sech">Rounds</h2>
   <div class="alist">${all.map(actRow).join('')}</div>
   ${workOn(a)}
-  <h2 class="sec">Putting goal</h2>${goal}
+  <h2 class="sech">Putting goal</h2>${goal}
   <dl class="gloss" style="margin-top:28px"><dt>Par</dt><dd>The number of throws a good player is expected to need on a hole.</dd><dt>Putt</dt><dd>Your last short throw into the basket.</dd></dl></div>`;
 }
 function workOn(a){
@@ -606,11 +606,11 @@ function sheetHtml(){
    <div class="sloc">${[esc(r.course),plural(m.holes,'hole'),r.mins?durTxt(r.mins):''].filter(Boolean).join(' · ')}</div>
    <div class="verdict ${v.tone}"><b>${v.w}</b><span>${v.s}</span></div>
    ${kv([['Throws',m.score],['Score',parWords(m.toPar)],['Average first throw',m.avgDrive!=null?Math.round(m.avgDrive)+' ft':'—'],['Farthest throw',m.long?Math.round(m.long)+' ft':'—'],['Average putt',m.avgPutt!=null?Math.round(m.avgPutt)+' ft':'—']])}
-   <h2 class="sec">Scoreboard</h2>
+   <h2 class="sech">Scoreboard</h2>
    <table class="sb"><thead><tr><th>Hole</th><th class="n">Par</th><th class="n">Throws</th><th>Result</th></tr></thead><tbody>${r.holes.map((h,i)=>{if(!played(h))return '';const sc=h.throws.length,p=parOf(r.course,i),d=sc-p,res=holeResult(sc,p),cls=sc===1?'ace':d<=-1?'under':d===0?'even':d===1?'over':'over2';return `<tr><td>${i+1}</td><td class="n">${p}</td><td class="n"><span class="sc ${cls}">${sc}</span></td><td>${esc(res.word.replace('!',''))}</td></tr>`}).join('')}<tr class="tot"><td>Total</td><td class="n">${m.par}</td><td class="n">${m.score}</td><td>${parWords(m.toPar)}</td></tr></tbody></table>
-   <h2 class="sec">Notes</h2>
+   <h2 class="sech">Notes</h2>
    <textarea name="note" rows="3" placeholder="How did it go? Add a note…" aria-label="Note about this round">${esc(ui.form.note||'')}</textarea>
-   <div class="srow"><button class="btn sm" data-a="notesave">Save note</button><button class="btn ghost" style="width:auto;color:var(--cyan)" data-a="sheetdisc">+ Add your disc</button></div>
+   <div class="srow"><button class="btn sm" data-a="notesave">Save note</button><button class="btn ghost" data-a="sheetdisc">+ Add your disc</button></div>
   </div>`;
 }
 
@@ -646,12 +646,12 @@ function vProfile(){
    ${lrow('go','My Bag',plural(S.discs.length,'disc')+' in your bag','bag')}
    ${lrow('guides','Guides',`${S.read.length} of ${GUIDES.length} read`,'profile')}
   </div>
-  <h2 class="sec">About you</h2>
+  <h2 class="sech">About you</h2>
   <label class="s" for="level" style="margin-top:0">Experience level</label><select id="level" name="level">${['Beginner','Intermediate','Experienced','Competitor'].map(l=>`<option${S.level===l?' selected':''}>${l}</option>`).join('')}</select>
-  <h2 class="sec">Your data</h2>
+  <h2 class="sech">Your data</h2>
   <div class="alist">
    ${lrow('sample','Load sample rounds','Fill the app with example activity')}
-   ${ui.confirm==='clear'?`<div class="confirm"><p style="margin:0 0 10px">Delete all rounds, discs and goals on this device?</p><div class="row2"><button class="btn sm sec" data-a="clearno">Cancel</button><button class="btn sm" data-a="clearyes">Delete</button></div></div>`:lrow('clear','Clear my data','Removes rounds, discs and goals')}
+   ${ui.confirm==='clear'?`<div class="confirm"><p style="margin:0 0 10px">Delete all rounds, discs and goals on this device?</p><div class="row2"><button class="btn sm sec" data-a="clearno">Cancel</button><button class="btn sm sec" data-a="clearyes">Delete</button></div></div>`:lrow('clear','Clear my data','Removes rounds, discs and goals')}
   </div>
   <p class="note">Flite is a design prototype. Everything is stored only in this browser. No server or real GPS tracking is connected.</p></div>`;
 }
@@ -660,19 +660,19 @@ const SUPPORT_EMAIL='support@example.com';
 function vSettings(){
   const u=S.user,opt=(a,v)=>a.map(x=>`<option${v===x?' selected':''}>${x}</option>`).join('');
   return `<div class="scroll stats"><h1>Settings</h1>
-  <h2 class="sec">Account</h2>
+  <h2 class="sech">Account</h2>
   <dl class="kv"><div><dt>Email</dt><dd style="font-size:16px">${esc(u.email)}</dd></div></dl>
   <label class="s" for="phone">Phone</label><input id="phone" name="phone" type="tel" inputmode="tel" placeholder="Add a phone number" value="${esc(S.phone||'')}">
-  <h2 class="sec">Preferences</h2>
+  <h2 class="sech">Preferences</h2>
   <label class="s" for="region" style="margin-top:0">Region</label><select id="region" name="region">${opt(REGIONS,S.region||'United States')}</select>
   <label class="s" for="lang">Language</label><select id="lang" name="lang">${opt(LANGS,S.lang||'English')}</select>
   <p class="note">In this prototype the app text is English only. Your choices are saved on this device.</p>
-  <h2 class="sec">Help</h2>
+  <h2 class="sech">Help</h2>
   <div class="alist"><a class="lrow" href="mailto:${SUPPORT_EMAIL}?subject=Flite%20feedback"><div><div class="nm">Contact us</div><div class="am">${SUPPORT_EMAIL}</div></div><span class="chev" aria-hidden="true">›</span></a></div>
-  <h2 class="sec">Account actions</h2>
+  <h2 class="sech">Account actions</h2>
   <div class="alist">
    ${lrow('logout','Log out','')}
-   ${ui.confirm==='delacct'?`<div class="confirm"><p style="margin:0 0 10px">Delete your account and everything saved on this device? This can’t be undone.</p><div class="row2"><button class="btn sm sec" data-a="delno">Cancel</button><button class="btn sm" data-a="delyes">Delete account</button></div></div>`:`<button class="lrow danger" data-a="delacct"><div><div class="nm">Delete account</div></div><span class="chev" aria-hidden="true">›</span></button>`}
+   ${ui.confirm==='delacct'?`<div class="confirm"><p style="margin:0 0 10px">Delete your account and everything saved on this device? This can’t be undone.</p><div class="row2"><button class="btn sm sec" data-a="delno">Cancel</button><button class="btn sm sec" data-a="delyes">Delete account</button></div></div>`:`<button class="lrow danger" data-a="delacct"><div><div class="nm">Delete account</div></div><span class="chev" aria-hidden="true">›</span></button>`}
   </div></div>`;
 }
 
