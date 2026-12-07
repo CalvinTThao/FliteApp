@@ -427,7 +427,7 @@ function vPlay(){
   const r=S.active,nH=r.holes.length,i=r.cur,h=r.holes[i],len=holeLen(r.course,i),par=parOf(r.course,i);
   const cnt=h.throws.length,tot=activeTotals(),lastHole=i===nH-1,t=ui.t;
   const remain=Math.max(0,len-h.throws.reduce((s,x)=>s+x.dist,0));
-  const hint=cnt?`Throw ${cnt+1} · about ${remain} ft to the basket`:`Throw 1 · ${len} ft to the basket`;
+  const hint=t.phase==='flight'?'Walk to your disc, then tap the button when you’re standing next to it':t.phase==='failed'?'Couldn’t measure that one. Tap to try again, or type the distance below.':cnt?`Throw ${cnt+1} · about ${remain} ft to the basket`:`Throw 1 · ${len} ft to the basket`;
   const dn=curDisc(),dd=S.discs.find(d=>d.name===dn),dcol=(DTYPES[dd&&dd.type]||DTYPES.Putter).color;
   const discPill=S.discs.length?(S.discs.length>1?`<button class="pill discpill" data-a="discnext" aria-label="Disc in use: ${esc(dn)}. Tap to switch.">${discIcon(dcol,18)} ${esc(dn)} <span aria-hidden="true">⟳</span></button>`:`<span class="pill discpill">${discIcon(dcol,18)} ${esc(dn)}</span>`):'';
   const links=[];
@@ -452,7 +452,7 @@ function throwPanel(h){
   const t=ui.t,n=h.throws.length+1;
   const disc=(a,b,cls,attr)=>`<button class="disc ${cls}" ${attr} aria-label="${a} ${b}"><span>${a}</span><span>${b}</span></button>`;
   if(t.phase==='measuring')return `<button class="disc" disabled role="status" aria-label="Measuring distance"><span class="spin" aria-hidden="true"></span></button>`;
-  if(t.phase==='flight')return disc('Mark','Landing','go','data-a="tland"');
+  if(t.phase==='flight')return disc('Walk to','Disc','go','data-a="tland"');
   if(t.phase==='failed')return disc('Try','Again','','data-a="tland"');
   if(t.phase==='manual')return `<form class="card" data-submit="tsave" novalidate style="margin:14px 0 0"><label class="s" for="dist" style="margin:0 0 6px">How far was throw ${n}? (ft)</label><div style="display:flex;gap:10px"><input id="dist" name="dist" type="number" inputmode="numeric" min="1" max="1000" value="${esc(ui.form.dist||'')}" autofocus style="flex:1"><button class="btn sm" type="submit">Save</button><button type="button" class="btn sm sec" data-a="tcancel">Cancel</button></div>${ui.err?`<div class="err" role="alert">${esc(ui.err)}</div>`:''}</form>`;
   return disc('Start','Throw','','data-a="tstart"');
