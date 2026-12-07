@@ -298,3 +298,24 @@ nav.tabs{grid-template-columns:repeat(4,1fr)}
 .chev{color:var(--muted);font-size:26px}
 .lrow.danger .nm{color:#FF8FB1}
 .confirm{padding:16px 0;border-bottom:1px solid var(--line)}
+
+/* guides tiles */
+.ggrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.gtile{position:relative;aspect-ratio:1;border:0;border-radius:20px;overflow:hidden;padding:0;cursor:pointer;color:#fff;text-align:left}
+.gart{position:absolute;inset:0;width:100%;height:100%}
+.gshade{position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(0,18,52,.9))}
+.gname{position:absolute;left:12px;right:12px;bottom:12px;font-weight:800;font-size:16px;line-height:1.15}
+.gread{position:absolute;top:10px;right:10px;width:24px;height:24px;border-radius:50%;background:var(--cyan);color:var(--navy);font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center}
+.ghero{position:relative;height:200px;border-radius:22px;overflow:hidden;margin:10px 0 6px}
+.gbody{color:#DCE5FA;font-size:17px;line-height:1.55}.gbody p{margin:12px 0}
+.lnk{background:none;border:0;color:var(--cyan);font:inherit;font-weight:700;padding:8px 0;cursor:pointer}
+/* finish overlay */
+.result.fin .rscene{width:200px}
+.finring{stroke-dasharray:400;stroke-dashoffset:400;animation:findraw .8s .2s ease-out forwards}
+.fincheck{stroke-dasharray:120;stroke-dashoffset:120;animation:findraw .5s .9s ease-out forwards}
+@keyframes findraw{to{stroke-dashoffset:0}}
+.result.fin .rconf{top:86px}
+@media (prefers-reduced-motion:reduce){.finring,.fincheck{animation:none;stroke-dashoffset:0}}
+/* top bar spacing: equal space above and below the circle and logo */
+.top{padding:14px 20px 14px;min-height:0}
+.scroll{padding-top:0}

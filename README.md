@@ -50,13 +50,13 @@ app.js       App state, screens, and logic
   - **Course map:** Flite first shows a screen asking permission to use your location (**Allow location & find courses**, or **Not now** for sample courses). Pins then show nearby disc golf courses. Tap a pin (or a course chip) to choose one. Flite finds courses within about 30 miles using OpenStreetMap data, and sorts them by distance.
   - One disc-shaped button: **Start / Throw**, then the button turns orange and says **Walk to Disc** for a few seconds while you walk to your disc. Flite then measures the distance on its own and goes back to **Start Throw**, so there's nothing extra to tap. The distance is saved and the next throw is ready. No list of distances is shown.
   - If a distance can't be measured, retry or type it in. **Undo last throw** removes a mistake.
-  - **In the basket!** ends the hole and plays a short result animation (Birdie, Par, Bogey…), then moves on to the next hole automatically (tap to skip). The last hole leads to the scoreboard. Hole score is the number of throws; the last throw counts as the putt.
+  - **In the basket!** ends the hole and plays a short result animation (Birdie, Par, Bogey…), then moves on to the next hole automatically (tap to skip). When the round ends (after the last hole, or **Finish round early** and a confirmation), a short "Round over" animation plays, then the scoreboard slides up from the bottom with a friendly verdict (Good job!, Could be better…). Hole score is the number of throws; the last throw counts as the putt.
 - **Round summary:** the scoreboard (hole, par, throws, result in words) is on top, with round statistics below.
 - **Bag:** the same light, underlined style as Activity: your discs as simple rows (with Remove links) and an "Add a disc" form with a name and a kind picker (putter, mid-range, fairway driver, distance driver). No flight numbers.
 - **Activity:** an overall summary and a simple list of all your rounds (date, time, course, holes, time spent). Tap a round and a sheet slides up with a title like "Friday Evening Match", a friendly verdict, key numbers, the full scoreboard, a notes box and an **Add your disc** link. Below: the **What do you want to work on?** tabs (Driving / Mid-range / Putting) and the putting goal.
 - **Profile:** tap the circle with your initials (top left; the Flite logo sits top right). Inside: **My Bag**, Guides, experience level, sample data, clear data, and a **settings gear**.
 - **Settings:** email, phone, region, language (saved on this device; the app text is English only in this prototype), Contact us (opens an email to a placeholder address, `support@example.com`, to replace before launch), Log out and Delete account (with confirmation).
-- **Guides:** beginner and advanced guides for rules, discs, throwing, putting and drills.
+- **Guides:** a grid of square picture tiles with just the guide title. Tap one to read it; a check marks the guides you've read.
 
 ## Personas and flows
 

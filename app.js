@@ -433,14 +433,28 @@ function layoutMap(){
 /* --- play --- */
 function activeTotals(){return rm(S.active)}
 const curDisc=()=>{const n=S.curDisc;return S.discs.some(d=>d.name===n)?n:(S.discs[0]?S.discs[0].name:'Unspecified')};
-let resTimer,walkTimer;const WALK_MS=5000;
+let resTimer,walkTimer,finTimer;const WALK_MS=5000;
 function doFinish(){
   const r=S.active;
   if(!r||!r.holes.some(played)){toast('Throw at least once before finishing');return false}
   const done={id:r.id,course:r.course,date:r.date,start:r.start,mins:r.start?Math.max(1,Math.round((Date.now()-r.start)/60000)):null,holes:r.holes};
   S.rounds.push(done);S.active=null;save();
-  ui.t={phase:'idle'};ui.screen='round';ui.roundId=done.id;ui.fresh=true;ui.back='home';
+  ui.t={phase:'idle'};ui.confirm=null;ui.screen='stats';ui.sheet=null;ui.sheetClosing=false;
+  const m=rm(done),v=verdict(m);
+  ui.fin={id:done.id,cheer:v.cheer,tone:v.tone,line:`${plural(m.score,'throw')} · ${parWords(m.toPar)}`,course:done.course};
+  clearTimeout(finTimer);finTimer=setTimeout(()=>{endFin();render()},2400);
   return true;
+}
+function endFin(){
+  if(!ui.fin)return;clearTimeout(finTimer);
+  const id=ui.fin.id,r=S.rounds.find(x=>x.id===id);ui.fin=null;
+  if(r){ui.screen='stats';ui.sheet=id;ui.sheetClosing=false;ui.form={note:r.note||''}}
+  render();
+}
+function finishOverlay(){
+  const f=ui.fin;
+  const dots=['great','good'].includes(f.tone)?Array.from({length:16},(_,k)=>`<i style="--x:${(k-7.5)*18}px;--d:${(k%5)*.07}s;background:${['#1DDDFD','#FAFBFD','#FFD166'][k%3]}"></i>`).join(''):'';
+  return `<div class="result fin" data-a="skipfin" role="button" tabindex="0" aria-label="Round over. ${esc(f.cheer)} Tap to see your scoreboard"><div class="rhole">Round over</div><div class="rscene" aria-hidden="true"><svg viewBox="0 0 200 170"><circle cx="100" cy="86" r="62" fill="none" stroke="#1DDDFD" stroke-width="6" class="finring"/><path d="M70 88l22 22 40-46" fill="none" stroke="#FAFBFD" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" class="fincheck"/></svg><span class="rconf">${dots}</span></div><div class="rword">${esc(f.cheer)}</div><div class="rsub">${esc(f.line)}</div><div class="rmeta">${esc(f.course)}</div><div class="rnext">Next: your scoreboard</div><div class="rbar"><i style="animation-duration:2.4s"></i></div></div>`;
 }
 function settleResult(){
   clearTimeout(resTimer);
@@ -490,8 +504,6 @@ function vPlay(){
   const cnt=h.throws.length,tot=activeTotals(),lastHole=i===nH-1,t=ui.t;
   const remain=Math.max(0,len-h.throws.reduce((s,x)=>s+x.dist,0));
   const hint=t.phase==='flight'?'Walk to your disc. Flite measures it for you.':t.phase==='failed'?'Couldn’t measure that one. Tap to try again, or type the distance below.':cnt?`Throw ${cnt+1} · about ${remain} ft to the basket`:`Throw 1 · ${len} ft to the basket`;
-  const dn=curDisc(),dd=S.discs.find(d=>d.name===dn),dcol=(DTYPES[dd&&dd.type]||DTYPES.Putter).color;
-  const discPill=S.discs.length?(S.discs.length>1?`<button class="pill discpill" data-a="discnext" aria-label="Disc in use: ${esc(dn)}. Tap to switch.">${discIcon(dcol,18)} ${esc(dn)} <span aria-hidden="true">⟳</span></button>`:`<span class="pill discpill">${discIcon(dcol,18)} ${esc(dn)}</span>`):'';
   const links=[];
   if(t.phase!=='manual'){
     if(cnt>0)links.push(`<button class="btn ghost" data-a="undo" data-v="${cnt-1}">Undo last throw</button>`);
@@ -502,10 +514,9 @@ function vPlay(){
   <div style="text-align:center;margin-top:8px"><div style="font-size:36px;font-weight:900;line-height:1.1">Hole ${i+1}</div><div class="muted">of ${nH} · Par ${par} · ${len} ft</div></div>
   ${throwPanel(h)}
   <p class="hint" aria-live="polite">${hint}</p>
-  <div style="text-align:center">${discPill}</div>
   ${cnt>0&&t.phase==='idle'?`<div style="margin-top:14px"><button class="btn sec" style="border-color:var(--cyan)" data-a="holeout">In the basket!</button></div>`:''}
   <div class="linkrow">${links.join('')}</div>
-  <div style="text-align:center;margin-top:8px">${!lastHole?`<button class="btn ghost small" style="min-height:40px;font-size:14px" data-a="finish">Finish round early</button>`:''}</div>
+  ${ui.confirm==='finish'?`<div class="confirm" style="text-align:center"><p style="margin:0 0 12px">Finish the round now? Holes you haven’t played won’t be counted.</p><div class="row2"><button class="btn sm sec" data-a="finishno">Keep playing</button><button class="btn sm sec" data-a="finishyes">Finish</button></div></div>`:!lastHole?`<div style="text-align:center;margin-top:8px"><button class="btn ghost small" style="min-height:40px;font-size:14px" data-a="finish">Finish round early</button></div>`:''}
   ${ui.confirm==='discard'?`<div class="confirm" style="text-align:center"><p style="margin:0 0 12px">Discard this round? Nothing will be saved.</p><div class="row2"><button class="btn sm sec" data-a="discardno">Keep playing</button><button class="btn sm sec" data-a="discardyes">Discard</button></div></div>`:`<div style="text-align:center"><button class="btn ghost small" style="min-height:36px;font-size:14px;color:var(--muted)" data-a="discard">Discard round</button></div>`}
   <p class="note" style="text-align:center">Your last throw on each hole counts as the putt. Prototype: distance measuring is simulated.</p>
   </div>`;
@@ -549,11 +560,11 @@ const ftv=n=>n?`${Math.round(n)} <small>ft</small>`:'—';
 const tileH=(k,v,h)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div>${h?`<div class="h">${h}</div>`:''}</div>`;
 function verdict(m){
   const v=m.holes?m.toPar/m.holes:0;
-  if(v<=-.3)return{w:'Great day',s:'You played well under par. Enjoy it!',tone:'great'};
-  if(v<=.15)return{w:'Good day',s:'A solid round, right around par.',tone:'good'};
-  if(v<=.6)return{w:'Okay day',s:'A little over par. Nice effort, keep at it.',tone:'okay'};
-  if(v<=1.1)return{w:'Could’ve been better',s:'A few extra throws today. Every round teaches something.',tone:'meh'};
-  return{w:'Needs working',s:'A tough one. Pick one thing to practice next time.',tone:'low'};
+  if(v<=-.3)return{cheer:'Great job!',w:'Great day',s:'You played well under par. Enjoy it!',tone:'great'};
+  if(v<=.15)return{cheer:'Good job!',w:'Good day',s:'A solid round, right around par.',tone:'good'};
+  if(v<=.6)return{cheer:'Nice effort!',w:'Okay day',s:'A little over par. Nice effort, keep at it.',tone:'okay'};
+  if(v<=1.1)return{cheer:'Could be better',w:'Could’ve been better',s:'A few extra throws today. Every round teaches something.',tone:'meh'};
+  return{cheer:'Keep practicing!',w:'Needs working',s:'A tough one. Pick one thing to practice next time.',tone:'low'};
 }
 const matchTitle=r=>`${dayName(r.date)}${r.start?' '+dayPart(r.start):''} Match`;
 function actRow(r){
@@ -603,12 +614,24 @@ function sheetHtml(){
 }
 
 /* --- guides --- */
+const GART={
+ rules:{c:['#0A1D47','#1DDDFD'],d:'<g stroke="#FAFBFD" stroke-width="4" stroke-linecap="round" fill="none"><line x1="50" y1="40" x2="50" y2="92"/><ellipse cx="50" cy="38" rx="20" ry="5"/></g><ellipse cx="50" cy="66" rx="13" ry="4" fill="#0A1D47" stroke="#1DDDFD" stroke-width="3"/><path d="M50 14v18l16-6z" fill="#FFD166"/>'},
+ discs:{c:['#2A1B5C','#C9A8FF'],d:'<ellipse cx="38" cy="38" rx="22" ry="7" fill="#1DDDFD"/><ellipse cx="62" cy="56" rx="24" ry="8" fill="#FF8FB1"/><ellipse cx="42" cy="74" rx="20" ry="6" fill="#FFD166"/>'},
+ backhand:{c:['#001F3F','#1DDDFD'],d:'<path d="M10 78C30 30 62 20 90 30" fill="none" stroke="#1DDDFD" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 6"/><ellipse cx="82" cy="28" rx="14" ry="5" fill="#FAFBFD" transform="rotate(-18 82 28)"/><circle cx="20" cy="62" r="7" fill="#FAFBFD"/><path d="M20 70v16M20 76l-10 6M20 76l16-14" stroke="#FAFBFD" stroke-width="4" stroke-linecap="round" fill="none"/>'},
+ putting:{c:['#0B3B3A','#7BE0A4'],d:'<g stroke="#FAFBFD" stroke-width="4" stroke-linecap="round" fill="none"><line x1="62" y1="38" x2="62" y2="90"/><ellipse cx="62" cy="36" rx="20" ry="5"/></g><ellipse cx="62" cy="62" rx="13" ry="4" fill="#0B3B3A" stroke="#7BE0A4" stroke-width="3"/><ellipse cx="22" cy="86" rx="14" ry="4.5" fill="#1DDDFD"/><path d="M26 82C34 60 48 56 56 58" stroke="#7BE0A4" stroke-width="2.5" fill="none" stroke-dasharray="2 5"/>'},
+ etiquette:{c:['#3B1D4F','#FF8FB1'],d:'<circle cx="34" cy="38" r="9" fill="#FAFBFD"/><path d="M18 78c0-14 7-22 16-22s16 8 16 22z" fill="#FAFBFD"/><circle cx="68" cy="42" r="8" fill="#1DDDFD"/><path d="M54 80c0-12 6-19 14-19s14 7 14 19z" fill="#1DDDFD"/><path d="M78 20l6 6m-2-12l6 2" stroke="#FFD166" stroke-width="3" stroke-linecap="round"/>'},
+ accuracy:{c:['#12285C','#FFD166'],d:'<g fill="none" stroke="#FFD166" stroke-width="6"><circle cx="50" cy="52" r="34"/><circle cx="50" cy="52" r="18"/></g><circle cx="50" cy="52" r="6" fill="#FAFBFD"/>'},
+ ladder:{c:['#0A2A55','#1DDDFD'],d:'<g stroke="#FAFBFD" stroke-width="5" stroke-linecap="round"><line x1="30" y1="86" x2="30" y2="24"/><line x1="70" y1="86" x2="70" y2="24"/><line x1="30" y1="38" x2="70" y2="38"/><line x1="30" y1="56" x2="70" y2="56"/><line x1="30" y1="74" x2="70" y2="74"/></g><ellipse cx="50" cy="16" rx="14" ry="4.5" fill="#1DDDFD"/>'},
+ compare:{c:['#1B1B4F','#8FA8FF'],d:'<g fill="#8FA8FF"><rect x="18" y="56" width="16" height="30" rx="3"/><rect x="42" y="38" width="16" height="48" rx="3"/><rect x="66" y="22" width="16" height="64" rx="3" fill="#1DDDFD"/></g><path d="M16 46L42 30 66 16" stroke="#FFD166" stroke-width="3" fill="none" stroke-linecap="round"/>'}
+};
+const gartSvg=(id,cls='gart')=>{const a=GART[id]||GART.rules;return `<svg class="${cls}" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="gg${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a.c[0]}"/><stop offset="1" stop-color="#001234"/></linearGradient></defs><rect width="100" height="100" fill="url(#gg${id})"/><g opacity=".96">${a.d}</g></svg>`};
 function vGuides(){
-  const rec=ui.recGuide;
-  const list=GUIDES.map(g=>{
-    const open=ui.openGuide===g.id,read=S.read.includes(g.id);
-    return `<div class="acc"><button data-a="guide" data-v="${g.id}" aria-expanded="${open}"><span><span class="pill${g.lvl==='Beginner'?'':' fill'}">${g.lvl}</span> ${esc(g.title)}${rec===g.id?' <span class="pill fill">Recommended</span>':''}<br><span class="muted small" style="font-weight:400">${g.time}${read?' · ✓ read':''}</span></span><span aria-hidden="true">${open?'−':'+'}</span></button>${open?`<div class="body">${g.body.map(b=>b.startsWith('• ')?`<p style="padding-left:14px;text-indent:-14px">• ${esc(b.slice(2))}</p>`:`<p>${esc(b)}</p>`).join('')}</div>`:''}</div>`}).join('');
-  return `<div class="scroll"><h1>Guides</h1><p class="sub">Mastering the basics · ${S.read.length} of ${GUIDES.length} read</p><div class="bar"><i style="width:${S.read.length/GUIDES.length*100}%"></i></div><div style="margin-top:14px">${list}</div></div>`;
+  const open=GUIDES.find(g=>g.id===ui.openGuide);
+  if(open){
+    return `<div class="scroll stats"><button class="lnk" data-a="guide" data-v="${open.id}">‹ All guides</button><div class="ghero">${gartSvg(open.id,'gart')}</div><h1>${esc(open.title)}</h1><p class="sub">${open.lvl} · ${open.time}</p><div class="gbody">${open.body.map(b=>b.startsWith('• ')?`<p style="padding-left:14px;text-indent:-14px">• ${esc(b.slice(2))}</p>`:`<p>${esc(b)}</p>`).join('')}</div></div>`;
+  }
+  const tiles=GUIDES.map(g=>`<button class="gtile" data-a="guide" data-v="${g.id}" aria-label="${esc(g.title)}">${gartSvg(g.id)}<span class="gshade"></span>${S.read.includes(g.id)?'<span class="gread" aria-label="Read">✓</span>':''}<span class="gname">${esc(g.title)}</span></button>`).join('');
+  return `<div class="scroll stats"><h1>Guides</h1><p class="sub" style="margin:0">${S.read.length} of ${GUIDES.length} read</p><div class="ggrid">${tiles}</div></div>`;
 }
 
 /* --- profile --- */
@@ -672,14 +695,14 @@ function render(){
   else if(ui.screen==='round'){const r=S.rounds.find(x=>x.id===ui.roundId);body=r?roundDetail(r):vHome();back=ui.fresh?null:ui.back}
   const navActive=['guides','round'].includes(ui.screen)?ui.back:ui.screen;
   const left=back?`<button class="back" data-a="${authed?'go':'auth'}" data-v="${back}" aria-label="Back">‹ Back</button>`:authed?`<button class="pcircle" data-a="go" data-v="profile" ${ui.screen==='profile'?'aria-current="page"':''} aria-label="Your profile">${esc(initials(S.user.name))}</button>`:'<span></span>';
-  app.innerHTML=`<div class="top">${left}${logo(40)}</div>${body}${authed?`<nav class="tabs" aria-label="Main">${NAV.map(([k,l])=>`<button data-a="go" data-v="${k}" ${navActive===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${l}</button>`).join('')}</nav>`:''}${ui.toast?`<div class="toast" role="status">${esc(ui.toast)}</div>`:''}${ui.result&&ui.screen==='play'?resultOverlay():''}${ui.sheet&&ui.screen==='stats'?sheetHtml():''}${ui.splash?`<div class="splash" data-a="skipsplash" role="img" aria-label="Flite"><div class="spl">${logo(110)}</div><div class="spring"></div></div>`:''}`;
+  app.innerHTML=`<div class="top">${left}${logo(40)}</div>${body}${authed?`<nav class="tabs" aria-label="Main">${NAV.map(([k,l])=>`<button data-a="go" data-v="${k}" ${navActive===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${l}</button>`).join('')}</nav>`:''}${ui.toast?`<div class="toast" role="status">${esc(ui.toast)}</div>`:''}${ui.result&&ui.screen==='play'?resultOverlay():''}${ui.sheet&&ui.screen==='stats'?sheetHtml():''}${ui.fin?finishOverlay():''}${ui.splash?`<div class="splash" data-a="skipsplash" role="img" aria-label="Flite"><div class="spl">${logo(110)}</div><div class="spring"></div></div>`:''}`;
   const n=app.querySelector('.scroll');if(n)n.scrollTop=keep;
   layoutMap();
   lastKey=key;
 }
 let toastTimer;
 function toast(m){ui.toast=m;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{ui.toast='';render()},2800)}
-function go(s){if(ui.result)settleResult();ui.sheet=null;ui.sheetClosing=false;ui.edit=null;ui.screen=s;ui.roundId=null;ui.err='';ui.confirm=null;ui.fresh=false;ui.form={};if(s==='play')ensureMap();render()}
+function go(s){if(ui.result)settleResult();if(ui.fin){clearTimeout(finTimer);ui.fin=null}ui.sheet=null;ui.sheetClosing=false;ui.edit=null;ui.screen=s;ui.roundId=null;ui.err='';ui.confirm=null;ui.fresh=false;ui.form={};if(s==='play')ensureMap();render()}
 
 /* ---------- actions ---------- */
 const EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -752,14 +775,16 @@ async function act(a,v,el){
   case 'discard':ui.confirm='discard';render();break;
   case 'discardno':ui.confirm=null;render();break;
   case 'discardyes':clearTimeout(resTimer);ui.result=null;S.active=null;ui.confirm=null;ui.t={phase:'idle'};save();ensureMap();render();break;
-  case 'finish':{if(doFinish())render();else render();break}
+  case 'finish':{if(!S.active.holes.some(played)){toast('Throw at least once before finishing');render();break}ui.confirm='finish';render();break}
+  case 'finishno':ui.confirm=null;render();break;
+  case 'finishyes':ui.confirm=null;doFinish();render();break;
+  case 'skipfin':endFin();break;
   case 'holeout':{
     const r=S.active,h=r.holes[r.cur];if(!h.throws.length)break;
     const sc=h.throws.length,par=parOf(r.course,r.cur),res=holeResult(sc,par),tot=activeTotals();
     ui.result={hole:r.cur+1,throws:sc,par,last:r.cur===r.holes.length-1,word:res.word,sub:res.sub,tone:res.tone,round:`Round so far: ${plural(tot.score,'throw')} · ${parWords(tot.toPar)}`};
     clearTimeout(resTimer);resTimer=setTimeout(()=>{settleResult();render()},2600);render();break}
   case 'skipres':settleResult();render();break;
-  case 'discnext':{const names=S.discs.map(d=>d.name);if(names.length>1){S.curDisc=names[(names.indexOf(curDisc())+1)%names.length];save();render()}break}
   case 'worktab':ui.workTab=v;render();break;
   case 'skipsplash':endSplash();break;
   case 'interest':{S.interest=S.interest||[];S.interest=S.interest.includes(v)?S.interest.filter(x=>x!==v):[...S.interest,v];save();render();break}
