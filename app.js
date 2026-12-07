@@ -506,7 +506,7 @@ function vPlay(){
   ${cnt>0&&t.phase==='idle'?`<div style="margin-top:14px"><button class="btn sec" style="border-color:var(--cyan)" data-a="holeout">In the basket!</button></div>`:''}
   <div class="linkrow">${links.join('')}</div>
   <div style="text-align:center;margin-top:8px">${!lastHole?`<button class="btn ghost small" style="min-height:40px;font-size:14px" data-a="finish">Finish round early</button>`:''}</div>
-  ${ui.confirm==='discard'?`<div class="card" style="margin-top:6px"><p style="margin:0 0 10px">Discard this round? Nothing will be saved.</p><div class="row2"><button class="btn sm sec" data-a="discardno">Keep playing</button><button class="btn sm" data-a="discardyes">Discard</button></div></div>`:`<div style="text-align:center"><button class="btn ghost small" style="min-height:36px;font-size:14px;color:var(--muted)" data-a="discard">Discard round</button></div>`}
+  ${ui.confirm==='discard'?`<div class="confirm" style="text-align:center"><p style="margin:0 0 12px">Discard this round? Nothing will be saved.</p><div class="row2"><button class="btn sm sec" data-a="discardno">Keep playing</button><button class="btn sm sec" data-a="discardyes">Discard</button></div></div>`:`<div style="text-align:center"><button class="btn ghost small" style="min-height:36px;font-size:14px;color:var(--muted)" data-a="discard">Discard round</button></div>`}
   <p class="note" style="text-align:center">Your last throw on each hole counts as the putt. Prototype: distance measuring is simulated.</p>
   </div>`;
 }
