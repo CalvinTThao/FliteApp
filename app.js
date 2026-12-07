@@ -356,9 +356,9 @@ function locate(){
   try{navigator.geolocation.getCurrentPosition(p=>finish({lat:p.coords.latitude,lon:p.coords.longitude}),e=>finish(null,e&&e.code===1?'denied':'unavailable'),{timeout:7000,maximumAge:600000,enableHighAccuracy:false})}catch(e){finish(null,'unavailable')}
 }
 async function overpass(p){
-  const q=`[out:json][timeout:12];(nwr["leisure"="disc_golf_course"](around:50000,${p.lat},${p.lon});nwr["sport"="disc_golf"](around:50000,${p.lat},${p.lon}););out center tags 60;`;
+  const q=`[out:json][timeout:20];(nwr["leisure"="disc_golf_course"](around:80000,${p.lat},${p.lon});nwr["sport"="disc_golf"](around:80000,${p.lat},${p.lon}););out center tags 120;`;
   const ctl=typeof AbortController!=='undefined'?new AbortController():null;
-  const to=setTimeout(()=>ctl&&ctl.abort(),9000);
+  const to=setTimeout(()=>ctl&&ctl.abort(),14000);
   const res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl?ctl.signal:undefined});
   clearTimeout(to);
   if(!res.ok)throw new Error('overpass '+res.status);
@@ -379,7 +379,7 @@ async function loadCourses(){
   if(!list||!list.length){list=BUNDLED.map(c=>({...c}));src='bundled'}
   list.forEach(c=>{c.dist=pos?miles(pos,c):null});
   if(pos)list.sort((a,b)=>a.dist-b.dist);
-  list=list.slice(0,12);
+  list=list.slice(0,25);
   ui.map=Object.assign(ui.map,{status:'ready',courses:list,src,sel:list[0].id,zoom:null,center:null});
   render();
 }
@@ -424,7 +424,7 @@ function layoutMap(){
   const pin=c=>{const on=c.id===m.sel;return `<button class="pin${on?' sel':''}" style="left:${Math.round(mx(c.lon,z)-left)}px;top:${Math.round(my(c.lat,z)-top)}px" data-a="mapsel" data-v="${esc(c.id)}" aria-label="${esc(c.name)}${c.dist!=null?', '+fmtMi(c.dist)+' away':''}" aria-pressed="${on}"><svg viewBox="0 0 32 42" aria-hidden="true"><path d="M16 1C8 1 2 7 2 15c0 10 14 26 14 26s14-16 14-26C30 7 24 1 16 1z"/><circle cx="16" cy="15" r="5.5"/></svg></button>`};
   const sel=m.courses.find(c=>c.id===m.sel);
   let pins=m.courses.filter(c=>c.id!==m.sel).map(pin).join('')+(sel?pin(sel):'');
-  if(m.pos)pins+=`<span class="you" style="left:${Math.round(mx(m.pos.lon,z)-left)}px;top:${Math.round(my(m.pos.lat,z)-top)}px" role="img" aria-label="Your location"></span>`;
+  if(m.pos&&!m.isSearch)pins+=`<span class="you" style="left:${Math.round(mx(m.pos.lon,z)-left)}px;top:${Math.round(my(m.pos.lat,z)-top)}px" role="img" aria-label="Your location"></span>`;
   el.querySelector('.mtiles').innerHTML=tiles;
   el.querySelector('.mpins').innerHTML=pins;
   el.querySelectorAll('.mtiles img').forEach(i=>i.addEventListener('error',()=>{i.remove();const a=el.querySelector('.mattr');if(a&&!a.dataset.basic){a.dataset.basic=1;a.textContent='Simplified map'}}));
@@ -489,11 +489,12 @@ function vPlay(){
     if(m.status!=='ready'){
       body=`<div class="card" style="text-align:center" role="status"><div class="spin" aria-hidden="true"></div><h3>${m.status==='loading'?'Finding courses near you…':'Finding your location…'}</h3></div>`;
     }else{
-      top=m.src==='live'?'Disc golf courses near you':m.pos?'We couldn’t load courses near you, so these are sample Milwaukee-area courses.':m.locErr==='denied'?'Location is turned off for this app. Allow it in your browser or phone settings, then tap Use my location. Showing sample courses for now.':m.locErr==='unavailable'?'We couldn’t get your location here, so these are sample Milwaukee-area courses.':'Showing sample Milwaukee-area courses. Tap Use my location to see courses near you.';
+      top=m.src==='live'?(m.isSearch?`Disc golf courses near ${esc(m.where||'that area')}`:'Disc golf courses near you'):m.pos?'We couldn’t load courses near you, so these are sample Milwaukee-area courses.':m.locErr==='denied'?'Location is turned off for this app. Allow it in your browser or phone settings, then tap Use my location. Showing sample courses for now.':m.locErr==='unavailable'?'We couldn’t get your location here, so these are sample Milwaukee-area courses.':'Showing sample Milwaukee-area courses. Tap Use my location to see courses near you.';
       const chips=m.courses.map(c=>`<button class="chip${c.id===m.sel?' on':''}" data-a="mapsel" data-v="${esc(c.id)}" aria-pressed="${c.id===m.sel}">${esc(c.name)}${c.dist!=null?' · '+fmtMi(c.dist):''}</button>`).join('');
       body=`${mapHtml()}<div class="chiprow" aria-label="Nearby courses">${chips}</div>
       ${sel?`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div style="font-weight:700;font-size:18px">${esc(sel.name)}</div><div class="muted small">${[fmtMi(sel.dist),sel.holes+' holes'].filter(Boolean).join(' · ')}</div></div><a class="pill" href="https://www.google.com/maps/search/?api=1&query=${sel.lat},${sel.lon}" target="_blank" rel="noopener">Open in Maps</a></div>`:''}
-      ${m.pos?'':'<button class="btn ghost" data-a="maploc">Use my location</button>'}`;
+      <form data-submit="mapsearch" novalidate class="flatform" style="margin-top:6px"><label class="s" for="mq" style="margin-top:0">Look in another area</label><div style="display:flex;gap:10px;align-items:flex-end"><input id="mq" name="mq" placeholder="City or ZIP code" value="${esc(ui.form.mq||'')}" style="flex:1"><button class="btn sm" type="submit" style="width:auto;padding:0 18px">Search</button></div>${m.searchErr?`<div class="err" role="alert">${esc(m.searchErr)}</div>`:''}</form>
+      ${m.pos&&!m.isSearch?'':'<button class="btn ghost" data-a="maploc">Use my location</button>'}`;
     }
     return `<div class="scroll"><h1>Start a Round</h1><p class="sub" style="margin-bottom:10px" aria-live="polite">${top||'Tap a pin to choose your course'}</p>
     ${body}
@@ -746,7 +747,18 @@ async function act(a,v,el){
     save();ui.t={phase:'idle'};ui.form={};render();break}
   case 'mapsel':ui.map.sel=v;render();break;
   case 'mapzoom':ui.map.zoom=Math.max(3,Math.min(17,(ui.map.zoom||12)+Number(v)));render();break;
-  case 'maploc':locate();render();break;
+  case 'maploc':ui.map.isSearch=false;ui.map.searchErr='';locate();render();break;
+  case 'mapsearch':{
+    const q=(ui.form.mq||'').trim();if(!q){ui.map.searchErr='Type a city or ZIP code.';render();break}
+    ui.map.searchErr='';ui.map.status='loading';render();
+    try{
+      const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));
+      const j=await r.json();
+      if(!j||!j.length){ui.map.status='ready';ui.map.searchErr='We couldn’t find that place. Try a city name or ZIP code.';render();break}
+      ui.map.isSearch=true;ui.map.where=j[0].display_name.split(',').slice(0,2).join(',').trim();
+      ui.map.pos={lat:+j[0].lat,lon:+j[0].lon};await loadCourses();
+    }catch(e){ui.map.status='ready';ui.map.searchErr='Search isn’t available right now. Check your connection and try again.';render()}
+    break}
   case 'mapskip':ui.map.pos=null;ui.map.locErr='';loadCourses();break;
   case 'tstart':ui.t={phase:'flight'};ui.edit=null;clearTimeout(walkTimer);walkTimer=setTimeout(()=>{if(ui.t.phase==='flight'&&S.active&&ui.screen==='play')act('tland')},WALK_MS);render();break;
   case 'tcancel':ui.t={phase:'idle'};ui.err='';render();break;
