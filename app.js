@@ -324,6 +324,19 @@ async function loadCourses(){
 function mapHtml(){
   return `<div class="map" id="map" role="group" aria-label="Map of nearby disc golf courses"><div class="mtiles"></div><div class="mpins"></div><div class="mctl"><button data-a="mapzoom" data-v="1" aria-label="Zoom in">+</button><button data-a="mapzoom" data-v="-1" aria-label="Zoom out">−</button></div><div class="mattr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div></div>`;
 }
+/* Simplified offline basemap: roads, parks and water seeded per tile so neighbouring tiles line up.
+   Real OpenStreetMap tiles are drawn on top when they can load. */
+function rnd(a,b,c){let h=(a*374761393+b*668265263+c*2147483647)|0;h=(h^(h>>>13))*1274126177|0;h=h^(h>>>16);return (h>>>0)/4294967296}
+function baseTile(tx,ty,x,y){
+  const T=TILE,v=[],hz=[];
+  for(let k=0;k<3;k++){v.push(Math.round(rnd(tx,k,1)*T));hz.push(Math.round(rnd(ty,k,2)*T))}
+  let g='';
+  if(rnd(tx,ty,3)>.45){const cx=rnd(tx,ty,4)*T,cy=rnd(tx,ty,5)*T,r=30+rnd(tx,ty,6)*50;g+=`<ellipse cx="${cx|0}" cy="${cy|0}" rx="${r|0}" ry="${(r*.7)|0}" fill="#12493f" opacity=".75"/>`}
+  if(rnd(tx,ty,7)>.8){g+=`<path d="M0 ${(rnd(tx,ty,8)*T)|0} Q${T/2} ${(rnd(tx,ty,9)*T)|0} ${T} ${(rnd(tx,ty,10)*T)|0} L${T} ${T} L0 ${T}Z" fill="#17407a" opacity=".8"/>`}
+  v.forEach((p,i)=>g+=`<line x1="${p}" y1="0" x2="${p}" y2="${T}" stroke="${i?'#1d3a7c':'#2b4b97'}" stroke-width="${i?2:4}"/>`);
+  hz.forEach((p,i)=>g+=`<line x1="0" y1="${p}" x2="${T}" y2="${p}" stroke="${i?'#1d3a7c':'#2b4b97'}" stroke-width="${i?2:4}"/>`);
+  return `<svg class="mbase" width="${T}" height="${T}" viewBox="0 0 ${T} ${T}" aria-hidden="true" style="left:${x}px;top:${y}px">${g}</svg>`;
+}
 function layoutMap(){
   const el=document.getElementById('map');
   if(!el||ui.map.status!=='ready')return;
@@ -342,6 +355,7 @@ function layoutMap(){
     for(let ty=Math.floor(top/TILE);ty<=Math.floor((top+H)/TILE);ty++){
       if(ty<0||ty>=n)continue;
       const wx=((tx%n)+n)%n;
+      tiles+=baseTile(tx,ty,Math.round(tx*TILE-left),Math.round(ty*TILE-top));
       tiles+=`<img alt="" src="https://tile.openstreetmap.org/${z}/${wx}/${ty}.png" style="left:${Math.round(tx*TILE-left)}px;top:${Math.round(ty*TILE-top)}px">`;
     }
   }
@@ -351,7 +365,7 @@ function layoutMap(){
   if(m.pos)pins+=`<span class="you" style="left:${Math.round(mx(m.pos.lon,z)-left)}px;top:${Math.round(my(m.pos.lat,z)-top)}px" role="img" aria-label="Your location"></span>`;
   el.querySelector('.mtiles').innerHTML=tiles;
   el.querySelector('.mpins').innerHTML=pins;
-  el.querySelectorAll('.mtiles img').forEach(i=>i.addEventListener('error',()=>i.remove()));
+  el.querySelectorAll('.mtiles img').forEach(i=>i.addEventListener('error',()=>{i.remove();const a=el.querySelector('.mattr');if(a&&!a.dataset.basic){a.dataset.basic=1;a.textContent='Simplified map'}}));
 }
 
 /* --- play --- */

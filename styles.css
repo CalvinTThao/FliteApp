@@ -175,3 +175,5 @@ tr.tot td{font-weight:900;font-size:16px;border-bottom:0;border-top:2px solid va
 .bt i{display:block;height:100%;background:var(--muted);border-radius:8px}
 .brow.now .bt i{background:var(--cyan)}
 .bv{width:28px;text-align:right;font-weight:700}
+
+.mtiles svg.mbase{position:absolute;max-width:none;background:#0F2557}
