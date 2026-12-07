@@ -326,19 +326,20 @@ function vBag(){
   const a=S.rounds.flatMap(r=>r.holes.flatMap(h=>h.throws));
   const use=n=>{const t=a.filter(x=>x.disc===n);return {n:t.length,avg:t.length?avg(t.map(x=>x.dist)):null}};
   const f=ui.form,sel=f.dtype||'Putter';
-  const cards=S.discs.map(d=>{
+  const rows=S.discs.map(d=>{
     const T=DTYPES[d.type]||DTYPES.Putter,u=use(d.name);
-    return `<div class="dcard">${discIcon(T.color)}<div style="flex:1;min-width:0"><div class="nm">${esc(d.name)}</div><div class="muted small">${T.label}</div><div class="small" style="margin-top:2px">${u.n?`Thrown ${plural(u.n,'time')} · about ${Math.round(u.avg)} ft on average`:'Not thrown yet'}</div></div><button class="btn ghost" style="width:auto;min-height:40px;font-size:14px;color:var(--muted)" data-a="deldisc" data-v="${d.id}" aria-label="Remove ${esc(d.name)}">Remove</button></div>`}).join('');
-  const tiles=Object.keys(DTYPES).map(k=>{const T=DTYPES[k];return `<button type="button" class="dtile" data-a="dtype" data-v="${k}" aria-pressed="${sel===k}">${discIcon(T.color,36)}<b>${T.label}</b><span class="dd">${T.desc}</span></button>`}).join('');
-  return `<div class="scroll"><h1>My Bag</h1><p class="sub">The discs you carry. Choose which one you’re throwing on the Play screen.</p>
-  ${S.discs.length?`<div class="list">${cards}</div>`:`<div class="card"><h3>Your bag is empty</h3><p class="sub" style="margin:0 0 12px">Add the discs you carry, or start with a sample set.</p><button class="btn sec" data-a="starter">Add a starter set</button></div>`}
-  <h2>Add a disc</h2>
-  <form class="card" data-submit="adddisc" novalidate>
-   <label class="s" for="dname" style="margin-top:0">What do you call it?</label><input id="dname" name="dname" placeholder="For example: My blue putter" value="${esc(f.dname||'')}">
-   <label class="s">What kind of disc is it?</label>
-   <div class="dtiles">${tiles}</div>
+    return `<div class="drow">${discIcon(T.color,40)}<div class="dmid"><div class="nm">${esc(d.name)}</div><div class="am">${T.label}${u.n?` · thrown ${plural(u.n,'time')} · about ${Math.round(u.avg)} ft`:' · not thrown yet'}</div></div><button class="dx" data-a="deldisc" data-v="${d.id}" aria-label="Remove ${esc(d.name)}">Remove</button></div>`}).join('');
+  const kinds=Object.keys(DTYPES).map(k=>{const T=DTYPES[k],on=sel===k;return `<button type="button" class="kind${on?' on':''}" data-a="dtype" data-v="${k}" role="radio" aria-checked="${on}">${discIcon(T.color,30)}<div class="dmid"><div class="nm">${T.label}</div><div class="am">${T.desc}</div></div>${on?'<span class="kchk" aria-hidden="true">✓</span>':''}</button>`}).join('');
+  return `<div class="scroll stats"><h1>Bag</h1><p class="sub" style="margin:0">The discs you carry</p>
+  <h2 class="sec">Your discs</h2>
+  ${S.discs.length?`<div class="alist">${rows}</div>`:`<p class="quiet" style="margin:6px 0 10px">Your bag is empty.</p><button class="btn ghost" style="width:auto;padding:0;color:var(--cyan)" data-a="starter">+ Add a starter set</button>`}
+  <h2 class="sec">Add a disc</h2>
+  <form data-submit="adddisc" novalidate class="flatform">
+   <label class="s" for="dname" style="margin-top:0">Name</label><input id="dname" name="dname" placeholder="For example: My blue putter" value="${esc(f.dname||'')}">
+   <label class="s">Kind of disc</label>
+   <div class="kinds" role="radiogroup" aria-label="Kind of disc">${kinds}</div>
    ${ui.err?`<div class="err" role="alert">${esc(ui.err)}</div>`:''}
-   <div style="margin-top:16px"><button class="btn" type="submit">Add to bag</button></div>
+   <div style="margin-top:22px"><button class="btn" type="submit">Add to bag</button></div>
   </form></div>`;
 }
 

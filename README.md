@@ -52,7 +52,7 @@ app.js       App state, screens, and logic
   - If a distance can't be measured, retry or type it in. **Undo last throw** removes a mistake.
   - **In the basket!** ends the hole and plays a short result animation (Birdie, Par, Bogey…), then moves on to the next hole automatically (tap to skip). The last hole leads to the scoreboard. Hole score is the number of throws; the last throw counts as the putt.
 - **Round summary:** the scoreboard (hole, par, throws, result in words) is on top, with round statistics below.
-- **Bag:** a simple list of your discs with color-coded types (putter, mid-range, drivers). Add a disc by name and kind; no flight numbers.
+- **Bag:** the same light, underlined style as Activity: your discs as simple rows (with Remove links) and an "Add a disc" form with a name and a kind picker (putter, mid-range, fairway driver, distance driver). No flight numbers.
 - **Activity:** an overall summary and a simple list of all your rounds (date, time, course, holes, time spent). Tap a round and a sheet slides up with a title like "Friday Evening Match", a friendly verdict, key numbers, the full scoreboard, a notes box and an **Add your disc** link. Below: the **What do you want to work on?** tabs (Driving / Mid-range / Putting) and the putting goal.
 - **Profile:** your account initials, experience level, sample data, clear data and log out.
 - **Guides:** beginner and advanced guides for rules, discs, throwing, putting and drills.

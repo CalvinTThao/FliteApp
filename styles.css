@@ -271,3 +271,16 @@ tr.tot td{font-weight:900;font-size:16px;border-bottom:0;border-top:2px solid va
 .sb td{padding:10px 0;border-bottom:1px solid var(--line)}
 .sb .n{text-align:right}.sb th.n{text-align:right}
 .sb tr.tot td{font-weight:800;border-bottom:0}
+
+/* bag: same light underlined style */
+.drow,.kind{display:flex;align-items:center;gap:14px;width:100%;padding:16px 0;border-bottom:1px solid var(--line);background:none;border-left:0;border-right:0;border-top:0;border-radius:0;color:inherit;font:inherit;text-align:left}
+.kind{cursor:pointer;padding:12px 0}
+.kind.on{border-bottom:2px solid var(--cyan)}
+.dmid{flex:1;min-width:0}
+.drow .nm,.kind .nm{font-weight:800;font-size:18px}
+.drow .am,.kind .am{font-size:14px;color:var(--muted);margin-top:2px}
+.dx{background:none;border:0;color:var(--muted);font:inherit;font-size:14px;padding:8px 0 8px 8px;cursor:pointer;text-decoration:underline}
+.kchk{width:22px;height:22px;border-radius:50%;background:var(--cyan);color:var(--navy);font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none}
+.kinds{margin-bottom:4px}
+.stats input,.stats select{background:none;border:0;border-bottom:2px solid var(--line);border-radius:0;padding-left:0;color:#fff}
+.stats input:focus,.stats select:focus{outline:none;border-bottom-color:var(--cyan)}
