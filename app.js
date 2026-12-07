@@ -284,14 +284,14 @@ function vBag(){
 /* --- map --- */
 const courseById=id=>ui.map.courses.find(c=>c.id===id);
 const fmtMi=d=>d==null?'':(d<10?d.toFixed(1):Math.round(d))+' mi';
-function ensureMap(){if(S.active||ui.map.status!=='idle')return;locate()}
+function ensureMap(){if(S.active||ui.map.status!=='idle')return;if(S.locOk)locate();else ui.map.status='ask'}
 function locate(){
   ui.map.status='locating';
   let done=false;
-  const finish=pos=>{if(done)return;done=true;clearTimeout(timer);ui.map.pos=pos;loadCourses()};
-  const timer=setTimeout(()=>finish(null),6000);
-  if(typeof navigator==='undefined'||!navigator.geolocation){finish(null);return}
-  try{navigator.geolocation.getCurrentPosition(p=>finish({lat:p.coords.latitude,lon:p.coords.longitude}),()=>finish(null),{timeout:5500,maximumAge:600000})}catch(e){finish(null)}
+  const finish=(pos,why)=>{if(done)return;done=true;clearTimeout(timer);ui.map.pos=pos;ui.map.locErr=pos?'':(why||'unavailable');if(pos){S.locOk=true;save()}else if(why==='denied'){S.locOk=false;save()}loadCourses()};
+  const timer=setTimeout(()=>finish(null,'unavailable'),8000);
+  if(typeof navigator==='undefined'||!navigator.geolocation){finish(null,'unavailable');return}
+  try{navigator.geolocation.getCurrentPosition(p=>finish({lat:p.coords.latitude,lon:p.coords.longitude}),e=>finish(null,e&&e.code===1?'denied':'unavailable'),{timeout:7000,maximumAge:600000,enableHighAccuracy:false})}catch(e){finish(null,'unavailable')}
 }
 async function overpass(p){
   const q=`[out:json][timeout:12];(nwr["leisure"="disc_golf_course"](around:50000,${p.lat},${p.lon});nwr["sport"="disc_golf"](around:50000,${p.lat},${p.lon}););out center tags 60;`;
@@ -407,10 +407,13 @@ function vPlay(){
   if(!S.active){
     const m=ui.map,sel=courseById(m.sel);
     let top='',body='';
+    if(m.status==='ask'){
+      return `<div class="scroll"><h1>Start a Round</h1><div class="card" style="text-align:center;padding:26px 18px;margin-top:14px"><svg viewBox="0 0 32 42" width="56" height="72" aria-hidden="true" style="fill:var(--cyan)"><path d="M16 1C8 1 2 7 2 15c0 10 14 26 14 26s14-16 14-26C30 7 24 1 16 1z"/><circle cx="16" cy="15" r="5.5" fill="#001234"/></svg><h3 style="margin:12px 0 6px;font-size:22px">Find courses near you</h3><p class="sub" style="margin:0 0 18px">Flite uses your phone’s location once to find disc golf courses nearby. Your location stays on your device and isn’t saved to any account.</p><button class="btn" data-a="maploc">Allow location &amp; find courses</button><div style="margin-top:8px"><button class="btn ghost" data-a="mapskip">Not now, show sample courses</button></div></div></div>`;
+    }
     if(m.status!=='ready'){
       body=`<div class="card" style="text-align:center" role="status"><div class="spin" aria-hidden="true"></div><h3>${m.status==='loading'?'Finding courses near you…':'Finding your location…'}</h3></div>`;
     }else{
-      top=m.src==='live'?'Disc golf courses near you':m.pos?'We couldn’t load courses near you, so these are sample Milwaukee-area courses.':'Showing Milwaukee-area courses. Turn on location to see courses near you.';
+      top=m.src==='live'?'Disc golf courses near you':m.pos?'We couldn’t load courses near you, so these are sample Milwaukee-area courses.':m.locErr==='denied'?'Location is turned off for this app. Allow it in your browser or phone settings, then tap Use my location. Showing sample courses for now.':m.locErr==='unavailable'?'We couldn’t get your location here, so these are sample Milwaukee-area courses.':'Showing sample Milwaukee-area courses. Tap Use my location to see courses near you.';
       const chips=m.courses.map(c=>`<button class="chip${c.id===m.sel?' on':''}" data-a="mapsel" data-v="${esc(c.id)}" aria-pressed="${c.id===m.sel}">${esc(c.name)}${c.dist!=null?' · '+fmtMi(c.dist):''}</button>`).join('');
       body=`${mapHtml()}<div class="chiprow" aria-label="Nearby courses">${chips}</div>
       ${sel?`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div style="font-weight:700;font-size:18px">${esc(sel.name)}</div><div class="muted small">${[fmtMi(sel.dist),sel.holes+' holes'].filter(Boolean).join(' · ')}</div></div><a class="pill" href="https://www.google.com/maps/search/?api=1&query=${sel.lat},${sel.lon}" target="_blank" rel="noopener">Open in Maps</a></div>`:''}
@@ -646,6 +649,7 @@ async function act(a,v,el){
   case 'mapsel':ui.map.sel=v;render();break;
   case 'mapzoom':ui.map.zoom=Math.max(3,Math.min(17,(ui.map.zoom||12)+Number(v)));render();break;
   case 'maploc':locate();render();break;
+  case 'mapskip':ui.map.pos=null;ui.map.locErr='';loadCourses();break;
   case 'tstart':ui.t={phase:'flight'};ui.edit=null;render();break;
   case 'tcancel':ui.t={phase:'idle'};ui.err='';render();break;
   case 'tmanual':ui.t={phase:'manual'};f.dist='';ui.err='';ui.edit=null;render();break;
