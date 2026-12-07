@@ -47,7 +47,7 @@ app.js       App state, screens, and logic
 - **Home:** start or resume a round, see recent activity and putting-goal progress.
 - **Play:** choose a course on a map, then track the round.
   - **Course map:** Flite first shows a screen asking permission to use your location (**Allow location & find courses**, or **Not now** for sample courses). Pins then show nearby disc golf courses. Tap a pin (or a course chip) to choose one. Flite finds courses within about 30 miles using OpenStreetMap data, and sorts them by distance.
-  - One disc-shaped button: **Start / Throw**, then **Walk to Disc** (walk to where your disc landed and tap it there). The distance is saved and the next throw is ready. No list of distances is shown.
+  - One disc-shaped button: **Start / Throw**, then the button turns orange and says **Walk to Disc** for a few seconds while you walk to your disc. Flite then measures the distance on its own and goes back to **Start Throw**, so there's nothing extra to tap. The distance is saved and the next throw is ready. No list of distances is shown.
   - If a distance can't be measured, retry or type it in. **Undo last throw** removes a mistake.
   - **In the basket!** ends the hole and plays a short result animation (Birdie, Par, Bogey…), then moves on to the next hole automatically (tap to skip). The last hole leads to the scoreboard. Hole score is the number of throws; the last throw counts as the putt.
 - **Round summary:** the scoreboard (hole, par, throws, result in words) is on top, with round statistics below.

@@ -177,3 +177,7 @@ tr.tot td{font-weight:900;font-size:16px;border-bottom:0;border-top:2px solid va
 .bv{width:28px;text-align:right;font-weight:700}
 
 .mtiles svg.mbase{position:absolute;max-width:none;background:#0F2557}
+
+.disc.go,.disc.walk{background:radial-gradient(circle at 50% 50%,#FF8A3D 0 38%,#e06f22 38% 41%,#FF8A3D 41% 100%);box-shadow:0 0 0 8px var(--navy-3),0 14px 34px rgba(255,138,61,.3);animation:walkpulse 1.4s ease-in-out infinite}
+@keyframes walkpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+@media (prefers-reduced-motion:reduce){.disc.walk{animation:none}}
