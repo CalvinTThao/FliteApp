@@ -54,7 +54,8 @@ app.js       App state, screens, and logic
 - **Round summary:** the scoreboard (hole, par, throws, result in words) is on top, with round statistics below.
 - **Bag:** the same light, underlined style as Activity: your discs as simple rows (with Remove links) and an "Add a disc" form with a name and a kind picker (putter, mid-range, fairway driver, distance driver). No flight numbers.
 - **Activity:** an overall summary and a simple list of all your rounds (date, time, course, holes, time spent). Tap a round and a sheet slides up with a title like "Friday Evening Match", a friendly verdict, key numbers, the full scoreboard, a notes box and an **Add your disc** link. Below: the **What do you want to work on?** tabs (Driving / Mid-range / Putting) and the putting goal.
-- **Profile:** your account initials, experience level, sample data, clear data and log out.
+- **Profile:** tap the circle with your initials (top left; the Flite logo sits top right). Inside: **My Bag**, Guides, experience level, sample data, clear data, and a **settings gear**.
+- **Settings:** email, phone, region, language (saved on this device; the app text is English only in this prototype), Contact us (opens an email to a placeholder address, `support@example.com`, to replace before launch), Log out and Delete account (with confirmation).
 - **Guides:** beginner and advanced guides for rules, discs, throwing, putting and drills.
 
 ## Personas and flows

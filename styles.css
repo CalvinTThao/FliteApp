@@ -284,3 +284,17 @@ tr.tot td{font-weight:900;font-size:16px;border-bottom:0;border-top:2px solid va
 .kinds{margin-bottom:4px}
 .stats input,.stats select{background:none;border:0;border-bottom:2px solid var(--line);border-radius:0;padding-left:0;color:#fff}
 .stats input:focus,.stats select:focus{outline:none;border-bottom-color:var(--cyan)}
+
+/* top bar: profile circle left, logo right */
+.top{justify-content:space-between;align-items:center;padding:10px 18px 6px;min-height:58px}
+.top .back{position:static;padding:8px 6px}
+.pcircle{width:42px;height:42px;border-radius:50%;border:2px solid var(--cyan);background:var(--navy-2);color:#fff;font:inherit;font-weight:900;font-size:16px;cursor:pointer}
+.pcircle[aria-current=page]{background:var(--cyan);color:var(--navy)}
+nav.tabs{grid-template-columns:repeat(4,1fr)}
+.phead{position:relative;display:flex;justify-content:center;margin-top:10px}
+.gear{position:absolute;right:0;top:0;width:44px;height:44px;background:none;border:0;color:var(--muted);cursor:pointer}
+.lrow{display:flex;justify-content:space-between;align-items:center;width:100%;padding:16px 0;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;text-decoration:none;cursor:pointer}
+.lrow .nm{font-weight:800;font-size:18px}.lrow .am{font-size:14px;color:var(--muted);margin-top:2px}
+.chev{color:var(--muted);font-size:26px}
+.lrow.danger .nm{color:#FF8FB1}
+.confirm{padding:16px 0;border-bottom:1px solid var(--line)}

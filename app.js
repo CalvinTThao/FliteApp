@@ -217,7 +217,7 @@ const IC={
  stats:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
  profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'
 };
-const NAV=[['home','Home'],['bag','Bag'],['play','Play'],['stats','Activity'],['profile','Profile']];
+const NAV=[['home','Home'],['bag','Bag'],['play','Play'],['stats','Activity']];
 const logo=(h=44)=>`<svg class="logo" viewBox="0 0 220 70" height="${h}" role="img" aria-label="Flite"><path d="M44 28C84 8 140 4 176 13" fill="none" stroke="#1DDDFD" stroke-width="3" stroke-linecap="round"/><ellipse cx="182" cy="13" rx="15" ry="5.5" fill="#1DDDFD" transform="rotate(-12 182 13)"/><text x="110" y="62" text-anchor="middle" font-family="Roboto,Arial,sans-serif" font-weight="900" font-style="italic" font-size="54" fill="#FAFBFD" letter-spacing="-1">Flite</text></svg>`;
 
 /* ---------- views ---------- */
@@ -290,7 +290,7 @@ function eventArt(e){
 function vHome(){
   const ev=EVENTS.map(e=>{const d=ago(-e.in),on=(S.interest||[]).includes(e.id);
     return `<section class="event" aria-label="${esc(e.title)}">${eventArt(e)}<div class="evshade"></div><div class="evbody"><span class="evtag">Sample event</span><div class="evdate">${longDay(d)} · ${e.time}</div><h2 class="evtitle">${esc(e.title)}</h2><div class="evwhere">${esc(e.where)}</div><p class="evblurb">${esc(e.blurb)}</p><button class="btn${on?' sec':''}" data-a="interest" data-v="${e.id}" aria-pressed="${on}">${on?'✓ You’re interested':'I’m interested'}</button></div></section>`}).join('');
-  return `<div class="scroll home"><section class="hero">${heroArt()}<button class="hinit" data-a="go" data-v="profile" aria-label="Your profile">${esc(initials(S.user.name))}</button><div class="hbody"><h1 class="motto">Never stop<br>throwing</h1></div><div class="hcta"><button class="btn" style="min-height:68px;font-size:24px" data-a="go" data-v="play">${S.active?'Resume playing':'Start playing'}</button><div class="hdown" aria-hidden="true">Events ↓</div></div></section>
+  return `<div class="scroll home"><section class="hero">${heroArt()}<div class="hbody"><h1 class="motto">Never stop<br>throwing</h1></div><div class="hcta"><button class="btn" style="min-height:68px;font-size:24px" data-a="go" data-v="play">${S.active?'Resume playing':'Start playing'}</button><div class="hdown" aria-hidden="true">Events ↓</div></div></section>
   <div class="evhead">Events</div>${ev}
   <section class="learn"><h2>New to disc golf?</h2><p>Learn the rules, discs and your first throw.</p><button class="btn sec" data-a="guides" data-v="home">Open the guides</button></section></div>`;
 }
@@ -336,8 +336,8 @@ function vBag(){
   <h2 class="sec">Add a disc</h2>
   <form data-submit="adddisc" novalidate class="flatform">
    <label class="s" for="dname" style="margin-top:0">Name</label><input id="dname" name="dname" placeholder="For example: My blue putter" value="${esc(f.dname||'')}">
-   <label class="s">Kind of disc</label>
-   <div class="kinds" role="radiogroup" aria-label="Kind of disc">${kinds}</div>
+   <label class="s">Choose what kind of disc</label>
+   <div class="kinds" role="radiogroup" aria-label="Choose what kind of disc">${kinds}</div>
    ${ui.err?`<div class="err" role="alert">${esc(ui.err)}</div>`:''}
    <div style="margin-top:22px"><button class="btn" type="submit">Add to bag</button></div>
   </form></div>`;
@@ -612,18 +612,44 @@ function vGuides(){
 }
 
 /* --- profile --- */
+const ICON_GEAR='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+const lrow=(act,label,sub,v)=>`<button class="lrow" data-a="${act}"${v?` data-v="${v}"`:''}><div><div class="nm">${label}</div>${sub?`<div class="am">${sub}</div>`:''}</div><span class="chev" aria-hidden="true">›</span></button>`;
 function vProfile(){
   const u=S.user;
-  return `<div class="scroll"><div class="avatar" aria-hidden="true">${esc(initials(u.name))}</div><h1 style="text-align:center">${esc(u.name)}</h1><p class="sub" style="text-align:center">${esc(u.email)}</p>
-  <div class="card"><label class="s" for="level" style="margin-top:0">Experience level</label><select id="level" name="level">${['Beginner','Intermediate','Experienced','Competitor'].map(l=>`<option${S.level===l?' selected':''}>${l}</option>`).join('')}</select></div>
-  <div class="tiles"><div class="tile"><div class="k">Rounds</div><div class="v">${S.rounds.length}</div></div><div class="tile"><div class="k">Discs in bag</div><div class="v">${S.discs.length}</div></div></div>
-  <div class="stack">
-   <button class="btn sec" data-a="guides" data-v="profile">Guides</button>
-   <button class="btn sec" data-a="sample">Load sample rounds</button>
-   ${ui.confirm==='clear'?`<div class="card"><p style="margin:0 0 10px">Delete all rounds, discs and goals on this device?</p><div class="row2"><button class="btn sm sec" data-a="clearno">Cancel</button><button class="btn sm" data-a="clearyes">Delete</button></div></div>`:`<button class="btn sec" data-a="clear">Clear my data</button>`}
-   <button class="btn" data-a="logout">Log out</button>
+  return `<div class="scroll stats"><div class="phead"><div class="avatar" aria-hidden="true">${esc(initials(u.name))}</div><button class="gear" data-a="go" data-v="settings" aria-label="Settings">${ICON_GEAR}</button></div>
+  <h1 style="text-align:center">${esc(u.name)}</h1><p class="sub" style="text-align:center;margin:0">${esc(u.email)}</p>
+  <div class="alist" style="margin-top:22px">
+   ${lrow('go','My Bag',plural(S.discs.length,'disc')+' in your bag','bag')}
+   ${lrow('guides','Guides',`${S.read.length} of ${GUIDES.length} read`,'profile')}
+  </div>
+  <h2 class="sec">About you</h2>
+  <label class="s" for="level" style="margin-top:0">Experience level</label><select id="level" name="level">${['Beginner','Intermediate','Experienced','Competitor'].map(l=>`<option${S.level===l?' selected':''}>${l}</option>`).join('')}</select>
+  <h2 class="sec">Your data</h2>
+  <div class="alist">
+   ${lrow('sample','Load sample rounds','Fill the app with example activity')}
+   ${ui.confirm==='clear'?`<div class="confirm"><p style="margin:0 0 10px">Delete all rounds, discs and goals on this device?</p><div class="row2"><button class="btn sm sec" data-a="clearno">Cancel</button><button class="btn sm" data-a="clearyes">Delete</button></div></div>`:lrow('clear','Clear my data','Removes rounds, discs and goals')}
   </div>
   <p class="note">Flite is a design prototype. Everything is stored only in this browser. No server or real GPS tracking is connected.</p></div>`;
+}
+const REGIONS=['United States','Canada','United Kingdom','Australia','Other'],LANGS=['English','Español','Français','Deutsch'];
+const SUPPORT_EMAIL='support@example.com';
+function vSettings(){
+  const u=S.user,opt=(a,v)=>a.map(x=>`<option${v===x?' selected':''}>${x}</option>`).join('');
+  return `<div class="scroll stats"><h1>Settings</h1>
+  <h2 class="sec">Account</h2>
+  <dl class="kv"><div><dt>Email</dt><dd style="font-size:16px">${esc(u.email)}</dd></div></dl>
+  <label class="s" for="phone">Phone</label><input id="phone" name="phone" type="tel" inputmode="tel" placeholder="Add a phone number" value="${esc(S.phone||'')}">
+  <h2 class="sec">Preferences</h2>
+  <label class="s" for="region" style="margin-top:0">Region</label><select id="region" name="region">${opt(REGIONS,S.region||'United States')}</select>
+  <label class="s" for="lang">Language</label><select id="lang" name="lang">${opt(LANGS,S.lang||'English')}</select>
+  <p class="note">In this prototype the app text is English only. Your choices are saved on this device.</p>
+  <h2 class="sec">Help</h2>
+  <div class="alist"><a class="lrow" href="mailto:${SUPPORT_EMAIL}?subject=Flite%20feedback"><div><div class="nm">Contact us</div><div class="am">${SUPPORT_EMAIL}</div></div><span class="chev" aria-hidden="true">›</span></a></div>
+  <h2 class="sec">Account actions</h2>
+  <div class="alist">
+   ${lrow('logout','Log out','')}
+   ${ui.confirm==='delacct'?`<div class="confirm"><p style="margin:0 0 10px">Delete your account and everything saved on this device? This can’t be undone.</p><div class="row2"><button class="btn sm sec" data-a="delno">Cancel</button><button class="btn sm" data-a="delyes">Delete account</button></div></div>`:`<button class="lrow danger" data-a="delacct"><div><div class="nm">Delete account</div></div><span class="chev" aria-hidden="true">›</span></button>`}
+  </div></div>`;
 }
 
 /* ---------- render ---------- */
@@ -641,10 +667,12 @@ function render(){
   else if(ui.screen==='play')body=vPlay();
   else if(ui.screen==='stats')body=vStats();
   else if(ui.screen==='profile')body=vProfile();
+  else if(ui.screen==='settings'){body=vSettings();back='profile'}
   else if(ui.screen==='guides'){body=vGuides();back=ui.back}
   else if(ui.screen==='round'){const r=S.rounds.find(x=>x.id===ui.roundId);body=r?roundDetail(r):vHome();back=ui.fresh?null:ui.back}
   const navActive=['guides','round'].includes(ui.screen)?ui.back:ui.screen;
-  app.innerHTML=`<div class="top">${back?`<button class="back" data-a="${authed?'go':'auth'}" data-v="${back}" aria-label="Back">‹ Back</button>`:''}${logo(40)}</div>${body}${authed?`<nav class="tabs" aria-label="Main">${NAV.map(([k,l])=>`<button data-a="go" data-v="${k}" ${navActive===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${l}</button>`).join('')}</nav>`:''}${ui.toast?`<div class="toast" role="status">${esc(ui.toast)}</div>`:''}${ui.result&&ui.screen==='play'?resultOverlay():''}${ui.sheet&&ui.screen==='stats'?sheetHtml():''}${ui.splash?`<div class="splash" data-a="skipsplash" role="img" aria-label="Flite"><div class="spl">${logo(110)}</div><div class="spring"></div></div>`:''}`;
+  const left=back?`<button class="back" data-a="${authed?'go':'auth'}" data-v="${back}" aria-label="Back">‹ Back</button>`:authed?`<button class="pcircle" data-a="go" data-v="profile" ${ui.screen==='profile'?'aria-current="page"':''} aria-label="Your profile">${esc(initials(S.user.name))}</button>`:'<span></span>';
+  app.innerHTML=`<div class="top">${left}${logo(40)}</div>${body}${authed?`<nav class="tabs" aria-label="Main">${NAV.map(([k,l])=>`<button data-a="go" data-v="${k}" ${navActive===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${l}</button>`).join('')}</nav>`:''}${ui.toast?`<div class="toast" role="status">${esc(ui.toast)}</div>`:''}${ui.result&&ui.screen==='play'?resultOverlay():''}${ui.sheet&&ui.screen==='stats'?sheetHtml():''}${ui.splash?`<div class="splash" data-a="skipsplash" role="img" aria-label="Flite"><div class="spl">${logo(110)}</div><div class="spring"></div></div>`:''}`;
   const n=app.querySelector('.scroll');if(n)n.scrollTop=keep;
   layoutMap();
   lastKey=key;
@@ -675,6 +703,9 @@ async function act(a,v,el){
   case 'demo':
     S=fresh();S.user={name:'Alex',email:'alex@demo.flite',pw:''};S.session=true;S.level='Experienced';loadSample();
     ui.screen='home';ui.form={};toast('Demo loaded with sample rounds');render();break;
+  case 'delacct':ui.confirm='delacct';render();break;
+  case 'delno':ui.confirm=null;render();break;
+  case 'delyes':clearTimeout(resTimer);S=fresh();save();ui.screen='home';ui.auth='welcome';ui.form={};ui.err='';ui.confirm=null;ui.map={status:'idle',courses:[],pos:null,sel:null,zoom:null,center:null,src:''};render();break;
   case 'logout':S.session=false;save();ui.auth='welcome';ui.form={};ui.err='';ui.confirm=null;render();break;
   case 'sample':loadSample();toast('Sample rounds loaded');render();break;
   case 'clear':ui.confirm='clear';render();break;
@@ -751,7 +782,7 @@ async function act(a,v,el){
   }
 }
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el)act(el.dataset.a,el.dataset.v,el)});
-document.addEventListener('input',e=>{const n=e.target.name;if(!n)return;if(n==='level'){S.level=e.target.value;save();return}ui.form[n]=e.target.value});
+document.addEventListener('input',e=>{const n=e.target.name;if(!n)return;if(n==='level'){S.level=e.target.value;save();return}if(n==='phone'||n==='region'||n==='lang'){S[n]=e.target.value;save();return}ui.form[n]=e.target.value});
 document.addEventListener('submit',e=>{e.preventDefault();act(e.target.dataset.submit,null,e.target)});
 function endSplash(){if(!ui.splash)return;ui.splash=false;if(S.user&&S.session){ui.screen='play';ensureMap()}render()}
 function startSplash(ms){ui.splash=true;render();setTimeout(endSplash,ms)}
