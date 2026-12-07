@@ -102,3 +102,28 @@ td.win{color:var(--cyan);font-weight:900}
 svg.chart text{fill:var(--muted);font-size:10px;font-family:Roboto,sans-serif}
 .note{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.4}
 .sr{position:absolute;left:-9999px}
+/* course map */
+.map{position:relative;height:280px;border-radius:20px;overflow:hidden;border:1px solid var(--line);background-color:#0A1D47;background-image:linear-gradient(#12285C 1px,transparent 1px),linear-gradient(90deg,#12285C 1px,transparent 1px);background-size:32px 32px;touch-action:manipulation}
+.mtiles,.mpins{position:absolute;inset:0}
+.mtiles img{position:absolute;width:256px;height:256px;max-width:none;filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.95) saturate(.55)}
+.pin{position:absolute;width:40px;height:48px;margin:0;padding:0;transform:translate(-50%,-100%);z-index:1}
+.pin svg{width:100%;height:100%;fill:var(--cyan);stroke:var(--navy);stroke-width:2;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.pin svg circle{fill:var(--navy);stroke:none}
+.pin.sel{z-index:3;transform:translate(-50%,-100%) scale(1.3);transform-origin:50% 100%}
+.pin.sel svg{fill:#fff;stroke:var(--cyan);stroke-width:3}
+.pin.sel svg circle{fill:var(--cyan)}
+.you{position:absolute;width:16px;height:16px;border-radius:50%;background:#4DA3FF;border:3px solid #fff;transform:translate(-50%,-50%);box-shadow:0 0 0 8px rgba(77,163,255,.25);z-index:2}
+.mctl{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:4}
+.mctl button{width:40px;height:40px;border-radius:10px;background:var(--navy);border:1px solid var(--line);font-size:22px;font-weight:700}
+.mattr{position:absolute;left:6px;bottom:4px;font-size:10px;background:rgba(0,18,52,.8);padding:1px 6px;border-radius:6px;color:var(--muted);z-index:4}
+.mattr a{color:var(--cyan)}
+.chiprow{display:flex;gap:8px;overflow-x:auto;padding:12px 0 10px}
+.chip{flex:0 0 auto;padding:10px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--navy-3);font-weight:700;font-size:14px}
+.chip.on{background:var(--cyan);color:var(--navy);border-color:var(--cyan)}
+/* scoreboard */
+.sc{display:inline-flex;min-width:28px;height:28px;align-items:center;justify-content:center;border-radius:50%;font-weight:700}
+.sc.under{background:var(--cyan);color:var(--navy)}
+.sc.ace{background:var(--warn);color:var(--navy)}
+.sc.over{border:1.5px solid var(--muted)}
+.sc.over2{background:var(--navy-4);border:1.5px solid var(--muted)}
+tr.tot td{font-weight:900;font-size:16px;border-bottom:0;border-top:2px solid var(--line)}
