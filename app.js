@@ -245,7 +245,8 @@ function vAuth(){
     ${err}
     <div style="margin-top:28px"><button class="btn" type="submit">Log in</button></div>
    </form>
-   <p class="link">New to Flite? <button data-a="auth" data-v="create">Create Account</button></p></div>`;
+   <p class="link">New to Flite? <button data-a="auth" data-v="create">Create Account</button></p>
+   <div style="text-align:center"><button class="btn ghost" data-a="demo">Explore the demo as Alex</button></div></div>`;
 }
 
 function recentItem(r){const m=rm(r);return `<button class="item" data-a="round" data-v="${r.id}"><div><div class="t">${fmtDate(r.date)} · ${esc(r.course)}</div><div class="d">${plural(m.holes,'hole')} · ${plural(m.score,'throw')}</div></div><span class="pill fill">${parShort(m.toPar)}</span></button>`}
@@ -747,7 +748,7 @@ async function act(a,v,el){
     const email=(f.email||'').trim().toLowerCase();
     if(!S.user){ui.err='No account found on this device yet. Create one to get started.';render();break}
     if(S.user.email!==email||(S.user.pw&&S.user.pw!==await hashPw(f.pw||''))){ui.err='That email and password didn’t match. Try again.';render();break}
-    S.session=true;save();ui.screen='home';ui.form={};ui.err='';render();break}
+    S.session=true;save();ui.screen='play';ensureMap();ui.form={};ui.err='';render();break}
   case 'demo':
     S=fresh();S.user={name:'Alex',email:'alex@demo.flite',pw:''};S.session=true;S.level='Experienced';loadSample();
     ui.screen='home';ui.form={};toast('Demo loaded with sample rounds');render();break;
@@ -852,6 +853,12 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(e
 document.addEventListener('input',e=>{const n=e.target.name;if(!n)return;if(n==='level'){S.level=e.target.value;save();return}if(n==='phone'||n==='region'||n==='lang'){S[n]=e.target.value;save();return}ui.form[n]=e.target.value});
 document.addEventListener('submit',e=>{e.preventDefault();act(e.target.dataset.submit,null,e.target)});
 function endSplash(){if(!ui.splash)return;ui.splash=false;if(S.user&&S.session){ui.screen='play';ensureMap()}render()}
+/* Every launch starts at sign-in: the saved session is not restored. */
+function bootToSignIn(){
+  S.session=false;save();
+  ui.auth=S.user?'login':'welcome';ui.err='';
+  ui.form=S.user?{email:S.user.email}:{};
+}
 function startSplash(ms){ui.splash=true;render();setTimeout(endSplash,ms)}
 const IS_NODE=typeof process!=='undefined'&&!!(process.versions&&process.versions.node);
-if(IS_NODE)render();else startSplash(2000);
+if(IS_NODE)render();else{bootToSignIn();startSplash(2000)}

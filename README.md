@@ -44,7 +44,7 @@ app.js       App state, screens, and logic
 ## Features
 
 - **Account:** create an account or log in. "Explore the demo as Alex" loads sample data.
-- **Launch:** a short Flite logo animation plays, then the app opens on the **Play** screen.
+- **Launch:** a short Flite logo animation plays, then the app opens on the **sign-in** screen every time (a saved session is not restored; your email is pre-filled). After signing in you land on the **Play** screen. With no account yet, you see Create Account / Log in.
 - **Home:** an illustrated disc golfer with the line "Never stop throwing" and a **Start playing** button. Scroll down for full-screen **Events** sections (sample events in this prototype) with an "I'm interested" button.
 - **Play:** choose a course on a map, then track the round.
   - **Course map:** Flite first shows a screen asking permission to use your location (**Allow location & find courses**, or **Not now** for sample courses). Pins then show nearby disc golf courses. Tap a pin (or a course chip) to choose one. Flite finds courses within about 50 miles (up to 25) using OpenStreetMap data, and sorts them by distance.
